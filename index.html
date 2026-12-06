@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="残高トラッカー" />
+  <title>経費・自由費 残高トラッカー</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f8fafc;
+      color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+      line-height: 1.5;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .container { max-width: 900px; margin: 0 auto; padding: 20px 14px 40px; }
+    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .title { font-size: 22px; font-weight: 700; color: #0f172a; margin: 0; }
+    .subtitle { font-size: 13px; color: #64748b; margin: 4px 0 0; }
+    .nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      color: #334155;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-dark { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .btn-primary {
+      width: 100%;
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.5; }
+    .cycle-badge {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (min-width: 640px) { .summary-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-label { font-size: 12px; color: #64748b; margin: 0; }
+    .stat-val { font-size: 20px; font-weight: 700; color: #0f172a; margin: 4px 0 0; }
+    .stat-pace { font-size: 14px; font-weight: 600; color: #1e293b; margin: 6px 0 0; }
+    .method-summary {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #f1f5f9;
+    }
+    @media (min-width: 640px) { .method-summary { grid-template-columns: repeat(3, 1fr); } }
+    .pill-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      gap: 8px;
+    }
+    .pill-card { background: #eef2ff; color: #3730a3; border: 1px solid #e0e7ff; }
+    .pill-bal { background: #ecfeff; color: #0e7490; border: 1px solid #cffafe; }
+    .pill-cash { background: #fffbeb; color: #92400e; border: 1px solid #fef3c7; }
+    .pill-bill { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; margin-top: 10px; }
+    .progress-wrap { margin-top: 14px; }
+    .progress-head { display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 6px; }
+    .progress-bg { width: 100%; height: 10px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .cat-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 16px; }
+    @media (min-width: 768px) { .cat-grid { grid-template-columns: repeat(3, 1fr); } }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+    .tag-walk { background: #eff6ff; color: #1d4ed8; }
+    .tag-drive { background: #f5f3ff; color: #6d28d9; }
+    .tag-free { background: #ecfdf5; color: #047857; }
+    .tag-card { background: #eef2ff; color: #4338ca; }
+    .tag-bal { background: #ecfeff; color: #0e7490; }
+    .tag-cash { background: #fffbeb; color: #b45309; }
+    .main-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (min-width: 900px) { .main-grid { grid-template-columns: 3fr 2fr; } }
+    .sec-title { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 14px; }
+    .field-label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .sel-btn {
+      padding: 10px 4px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sel-btn.active-indigo { border-color: #4f46e5; background: #eef2ff; color: #4338ca; }
+    .sel-btn.active-cyan { border-color: #06b6d4; background: #ecfeff; color: #0e7490; }
+    .sel-btn.active-amber { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+    .input-row { display: flex; gap: 8px; }
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      background: #fff;
+    }
+    .quick-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; margin-bottom: 14px; }
+    .quick-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: none;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .memo-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (min-width: 640px) { .two-col { grid-template-columns: 1fr 1fr; } }
+    .bar-chart { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+    .bar-item-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .history-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .select { padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12px; background: #fff; }
+    .history-item { padding: 14px 0; border-top: 1px solid #f1f5f9; }
+    .history-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .history-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .history-date { font-size: 12px; color: #94a3b8; }
+    .history-amt { font-size: 16px; font-weight: 700; color: #0f172a; white-space: nowrap; }
+    .history-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .history-memo { font-size: 14px; font-weight: 500; color: #334155; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .act-edit { border: none; background: #eef2ff; color: #4338ca; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .act-del { border: none; background: #f1f5f9; color: #64748b; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(15, 23, 42, 0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 16px; max-width: 420px; width: 100%; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-close { border: none; background: none; font-size: 22px; color: #94a3b8; cursor: pointer; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 60;
+      background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 10px;
+      font-size: 12px; font-weight: 600; display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1 class="title">経費・自由費 残高トラッカー</h1>
+        <p class="subtitle">スプレッドシート自動保存（バナーなし独立版）</p>
+      </div>
+      <div class="nav-row">
+        <button id="prevCycleBtn" type="button" class="btn">◀ 前月</button>
+        <div id="cycleLabel" class="cycle-badge tabular">読込中...</div>
+        <button id="nextCycleBtn" type="button" class="btn">翌月 ▶</button>
+        <button id="openSettingsBtn" type="button" class="btn btn-dark">設定</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="summary-grid">
+        <div>
+          <p class="stat-label">今サイクル総予算</p>
+          <p id="totalBudgetEl" class="stat-val tabular">--</p>
+        </div>
+        <div>
+          <p class="stat-label">使用済み合計</p>
+          <p id="totalSpentEl" class="stat-val tabular">--</p>
+        </div>
+        <div>
+          <p class="stat-label">あと使える合計</p>
+          <p id="totalRemainingEl" class="stat-val tabular" style="color:#059669">--</p>
+        </div>
+        <div>
+          <p class="stat-label">締め日まで / 1日目安</p>
+          <p id="dailyPaceEl" class="stat-pace tabular">--</p>
+        </div>
+      </div>
+
+      <div class="method-summary">
+        <div class="pill-box pill-card">
+          <span>💳 カード利用計</span>
+          <span id="cardTotalEl" class="tabular">¥0</span>
+        </div>
+        <div class="pill-box pill-bal">
+          <span>📱 au PAY残高利用計</span>
+          <span id="balanceTotalEl" class="tabular">¥0</span>
+        </div>
+        <div class="pill-box pill-cash">
+          <span>💵 現金払い計</span>
+          <span id="cashTotalEl" class="tabular">¥0</span>
+        </div>
+      </div>
+
+      <div class="pill-box pill-bill">
+        <span id="billDateLabel">🏦 10日のau PAY引き落とし総額</span>
+        <span id="billTotalEl" class="tabular" style="font-size:15px;">--</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-head">
+          <span>全体の消化率</span>
+          <span id="totalPercentEl" class="tabular" style="font-weight:700">0%</span>
+        </div>
+        <div class="progress-bg">
+          <div id="totalProgressBar" class="progress-fill" style="width:0%; background:#10b981;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="categoryCards" class="cat-grid"></section>
+
+    <div class="main-grid">
+      <section class="card" style="margin-bottom:0">
+        <h2 class="sec-title">使った金額を記録</h2>
+        <form id="expenseForm">
+          <label class="field-label">カテゴリ</label>
+          <div class="btn-grid-3" id="categoryButtons">
+            <button type="button" data-cat="walk" class="sel-btn cat-select-btn">🚶 散歩動画</button>
+            <button type="button" data-cat="drive" class="sel-btn cat-select-btn">🚗 ドライブ</button>
+            <button type="button" data-cat="free" class="sel-btn cat-select-btn">✨ 自由費</button>
+          </div>
+
+          <label class="field-label">支払手段</label>
+          <div class="btn-grid-3" id="methodButtons">
+            <button type="button" data-method="card" class="sel-btn method-select-btn">💳 カード</button>
+            <button type="button" data-method="balance" class="sel-btn method-select-btn">📱 au PAY残高</button>
+            <button type="button" data-method="cash" class="sel-btn method-select-btn">💵 現金</button>
+          </div>
+
+          <label for="amountInput" class="field-label">金額（円）</label>
+          <div class="input-row">
+            <input id="amountInput" type="number" min="1" step="1" placeholder="例: 1500" required class="input tabular" />
+            <button type="button" id="clearAmountBtn" class="btn">クリア</button>
+          </div>
+          <div class="quick-row">
+            <button type="button" data-add="500" class="quick-btn quick-add-btn tabular">+¥500</button>
+            <button type="button" data-add="1000" class="quick-btn quick-add-btn tabular">+¥1,000</button>
+            <button type="button" data-add="3000" class="quick-btn quick-add-btn tabular">+¥3,000</button>
+            <button type="button" data-add="5000" class="quick-btn quick-add-btn tabular">+¥5,000</button>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label for="dateInput" class="field-label">利用日</label>
+              <input id="dateInput" type="date" required class="input" />
+            </div>
+            <div>
+              <label for="memoInput" class="field-label">メモ（任意）</label>
+              <input id="memoInput" type="text" maxlength="40" placeholder="例: ランチ / ゴルフ" class="input" />
+            </div>
+          </div>
+
+          <div class="quick-row" style="margin-top:0; margin-bottom:16px;" id="memoQuickRow">
+            <button type="button" data-memo="ランチ" class="memo-chip">ランチ</button>
+            <button type="button" data-memo="ディナー" class="memo-chip">ディナー</button>
+            <button type="button" data-memo="モーニング" class="memo-chip">モーニング</button>
+            <button type="button" data-memo="ガソリン" class="memo-chip">ガソリン</button>
+            <button type="button" data-memo="ゴルフ" class="memo-chip">ゴルフ</button>
+          </div>
+
+          <button id="submitBtn" type="submit" class="btn-primary">支出を記録してスプレッドシートへ保存</button>
+        </form>
+      </section>
+
+      <section class="card" style="margin-bottom:0">
+        <h2 class="sec-title">カテゴリ別 消化状況</h2>
+        <p class="subtitle" style="margin-bottom:14px">使用済みと残り予算のバランス</p>
+        <div id="barChartContainer" class="bar-chart"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="history-head">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h2 class="sec-title" style="margin:0">このサイクルの支出履歴</h2>
+          <span id="historyCountBadge" class="tag" style="background:#f1f5f9; color:#475569;">0件</span>
+        </div>
+        <div class="filter-row">
+          <select id="filterSelect" class="select">
+            <option value="all">全カテゴリ</option>
+            <option value="walk">🚶 散歩動画のみ</option>
+            <option value="drive">🚗 ドライブのみ</option>
+            <option value="free">✨ 自由費のみ</option>
+          </select>
+          <select id="methodFilterSelect" class="select">
+            <option value="all">全支払手段</option>
+            <option value="card">💳 カードのみ</option>
+            <option value="balance">📱 au PAY残高のみ</option>
+            <option value="cash">💵 現金のみ</option>
+          </select>
+        </div>
+      </div>
+      <div id="historyList"></div>
+    </section>
+  </div>
+
+  <!-- Setup Modal -->
+  <div id="setupModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="margin:0; font-size:17px;">スプレッドシート接続設定</h3>
+        <button id="closeSetupBtn" type="button" class="modal-close">&times;</button>
+      </div>
+      <p style="font-size:12px; color:#64748b; margin-top:0;">初回のみ、Apps Script で発行したウェブアプリの URL と合言葉を入力してください（この端末に保存されます）。</p>
+      <form id="setupForm">
+        <div style="margin-bottom:12px">
+          <label for="gasUrlInput" class="field-label">Apps Script ウェブアプリ URL</label>
+          <input id="gasUrlInput" type="url" required placeholder="https://script.google.com/macros/s/.../exec" class="input" style="font-size:13px;" />
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="tokenInput" class="field-label">合言葉（API_TOKEN）</label>
+          <input id="tokenInput" type="text" required placeholder="cashflow2026" class="input" style="font-size:13px;" />
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn" style="background:#4f46e5; color:#fff; border-color:#4f46e5;">接続して読み込む</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="margin:0; font-size:17px;">設定</h3>
+        <button id="closeSettingsBtn" type="button" class="modal-close">&times;</button>
+      </div>
+      <form id="settingsForm">
+        <div style="margin-bottom:12px">
+          <label for="budgetWalkInput" class="field-label">🚶 YouTube 撮影経費（散歩動画）</label>
+          <input id="budgetWalkInput" type="number" min="0" step="100" required class="input tabular" />
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="budgetDriveInput" class="field-label">🚗 YouTube 撮影経費（ドライブ動画）</label>
+          <input id="budgetDriveInput" type="number" min="0" step="100" required class="input tabular" />
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="budgetFreeInput" class="field-label">✨ 毎月自由に使えるお金</label>
+          <input id="budgetFreeInput" type="number" min="0" step="100" required class="input tabular" />
+        </div>
+        <div style="margin-top:16px; padding-top:12px; border-top:1px solid #f1f5f9;">
+          <button type="button" id="openSetupFromSettingsBtn" class="btn" style="width:100%; font-size:12px;">接続先URL・合言葉を変更する</button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelSettingsBtn" class="btn">キャンセル</button>
+          <button type="submit" class="btn" style="background:#4f46e5; color:#fff; border-color:#4f46e5;">予算を保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="margin:0; font-size:17px;">支出記録を編集</h3>
+        <button id="closeEditBtn" type="button" class="modal-close">&times;</button>
+      </div>
+      <form id="editForm">
+        <input id="editIdInput" type="hidden" />
+        <div style="margin-bottom:12px">
+          <label for="editCatSelect" class="field-label">カテゴリ</label>
+          <select id="editCatSelect" class="input">
+            <option value="walk">🚶 YouTube 散歩動画</option>
+            <option value="drive">🚗 YouTube ドライブ</option>
+            <option value="free">✨ 自由に使えるお金</option>
+          </select>
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="editMethodSelect" class="field-label">支払手段</label>
+          <select id="editMethodSelect" class="input">
+            <option value="card">💳 au PAYカード</option>
+            <option value="balance">📱 au PAY残高</option>
+            <option value="cash">💵 現金</option>
+          </select>
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="editAmountInput" class="field-label">金額（円）</label>
+          <input id="editAmountInput" type="number" min="1" step="1" required class="input tabular" />
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="editDateInput" class="field-label">利用日</label>
+          <input id="editDateInput" type="date" required class="input" />
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="editMemoInput" class="field-label">メモ</label>
+          <input id="editMemoInput" type="text" maxlength="40" class="input" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelEditBtn" class="btn">キャンセル</button>
+          <button id="saveEditBtn" type="submit" class="btn" style="background:#4f46e5; color:#fff; border-color:#4f46e5;">更新する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const CONFIG_KEY = 'expense_tracker_api_config_v1';
+
+    const CATEGORIES = [
+      { id: 'walk', label: 'YouTube 散歩動画', short: '🚶 散歩動画', tagCls: 'tag-walk', barColor: '#3b82f6' },
+      { id: 'drive', label: 'YouTube ドライブ', short: '🚗 ドライブ', tagCls: 'tag-drive', barColor: '#8b5cf6' },
+      { id: 'free', label: '自由に使えるお金', short: '✨ 自由費', tagCls: 'tag-free', barColor: '#10b981' }
+    ];
+
+    const METHODS = {
+      card: { short: '💳 カード', tagCls: 'tag-card' },
+      balance: { short: '📱 残高', tagCls: 'tag-bal' },
+      cash: { short: '💵 現金', tagCls: 'tag-cash' }
+    };
+
+    let apiConfig = loadConfig();
+    let currentData = {
+      cycle: { label: '--', startStr: '', endStr: '', totalDays: 30 },
+      budgets: { walk: 15000, drive: 15000, free: 30000 },
+      expenses: [],
+      billInfo: { date: '', amount: null }
+    };
+    let selectedCategory = 'free';
+    let selectedMethod = 'card';
+    let filterCategory = 'all';
+    let filterMethod = 'all';
+    let cycleOffset = 0;
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(CONFIG_KEY);
+        if (!raw) return { url: '', token: 'cashflow2026' };
+        const parsed = JSON.parse(raw);
+        return { url: parsed.url || '', token: parsed.token || 'cashflow2026' };
+      } catch (e) {
+        return { url: '', token: 'cashflow2026' };
+      }
+    }
+
+    function saveConfig(cfg) {
+      apiConfig = cfg;
+      try {
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+      } catch (e) {}
+    }
+
+    function formatYen(num) {
+      const sign = num < 0 ? '-' : '';
+      return sign + '¥' + Math.abs(Math.round(num)).toLocaleString('ja-JP');
+    }
+
+    function toDateStr(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function updateCategoryButtons() {
+      document.querySelectorAll('.cat-select-btn').forEach(btn => {
+        btn.className = btn.dataset.cat === selectedCategory ? 'sel-btn cat-select-btn active-indigo' : 'sel-btn cat-select-btn';
+      });
+    }
+
+    function updateMethodButtons() {
+      document.querySelectorAll('.method-select-btn').forEach(btn => {
+        if (btn.dataset.method === selectedMethod) {
+          if (selectedMethod === 'cash') btn.className = 'sel-btn method-select-btn active-amber';
+          else if (selectedMethod === 'balance') btn.className = 'sel-btn method-select-btn active-cyan';
+          else btn.className = 'sel-btn method-select-btn active-indigo';
+        } else {
+          btn.className = 'sel-btn method-select-btn';
+        }
+      });
+    }
+
+    async function apiGetDashboard(offset) {
+      const url = `${apiConfig.url}?token=${encodeURIComponent(apiConfig.token)}&cycleOffset=${encodeURIComponent(offset)}`;
+      const res = await fetch(url, { method: 'GET' });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '取得に失敗しました');
+      return json.data;
+    }
+
+    async function apiPost(bodyObj) {
+      const res = await fetch(apiConfig.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...bodyObj, token: apiConfig.token })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '通信に失敗しました');
+      return json.result;
+    }
+
+    async function fetchAndRender() {
+      if (!apiConfig.url) {
+        openSetupModal();
+        return;
+      }
+      document.getElementById('cycleLabel').textContent = '読込中...';
+      try {
+        currentData = await apiGetDashboard(cycleOffset);
+        render();
+      } catch (err) {
+        showToast('読込エラー: ' + (err.message || err));
+        document.getElementById('cycleLabel').textContent = '接続エラー';
+      }
+    }
+
+    function render() {
+      const { cycle, budgets, expenses, billInfo } = currentData;
+      document.getElementById('cycleLabel').textContent = cycle.label;
+
+      const spentByCat = { walk: 0, drive: 0, free: 0 };
+      let cardTotal = 0;
+      let balanceTotal = 0;
+      let cashTotal = 0;
+
+      expenses.forEach(item => {
+        const amt = Number(item.amount) || 0;
+        if (spentByCat[item.category] !== undefined) spentByCat[item.category] += amt;
+        if (item.method === 'cash') cashTotal += amt;
+        else if (item.method === 'balance') balanceTotal += amt;
+        else cardTotal += amt;
+      });
+
+      const totalBudget = CATEGORIES.reduce((sum, c) => sum + (Number(budgets[c.id]) || 0), 0);
+      const totalSpent = Object.values(spentByCat).reduce((sum, v) => sum + v, 0);
+      const totalRemaining = totalBudget - totalSpent;
+      const totalPct = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
+
+      document.getElementById('totalBudgetEl').textContent = formatYen(totalBudget);
+      document.getElementById('totalSpentEl').textContent = formatYen(totalSpent);
+      document.getElementById('cardTotalEl').textContent = formatYen(cardTotal);
+      document.getElementById('balanceTotalEl').textContent = formatYen(balanceTotal);
+      document.getElementById('cashTotalEl').textContent = formatYen(cashTotal);
+
+      if (billInfo && billInfo.date && billInfo.amount !== null) {
+        document.getElementById('billDateLabel').textContent = `🏦 ${billInfo.date.replace(/-/g, '/')} au PAY引き落とし総額（日次シート連動）`;
+        document.getElementById('billTotalEl').textContent = formatYen(billInfo.amount);
+      } else {
+        document.getElementById('billDateLabel').textContent = '🏦 10日のau PAY引き落とし総額';
+        document.getElementById('billTotalEl').textContent = '対象外期間';
+      }
+
+      const remEl = document.getElementById('totalRemainingEl');
+      remEl.textContent = formatYen(totalRemaining);
+      remEl.style.color = totalRemaining < 0 ? '#e11d48' : totalRemaining < totalBudget * 0.2 ? '#d97706' : '#059669';
+
+      const todayStr = toDateStr(new Date());
+      let paceText = '期間終了';
+      if (cycleOffset > 0) {
+        const perDay = cycle.totalDays > 0 ? Math.floor(Math.max(0, totalRemaining) / cycle.totalDays) : 0;
+        paceText = `${cycle.totalDays}日間 / ${formatYen(perDay)}/日`;
+      } else if (todayStr <= cycle.endStr) {
+        const today = new Date(todayStr + 'T00:00:00');
+        const end = new Date(cycle.endStr + 'T00:00:00');
+        const daysLeft = Math.max(1, Math.round((end - today) / 86400000) + 1);
+        const perDay = Math.floor(Math.max(0, totalRemaining) / daysLeft);
+        paceText = `残り${daysLeft}日 / ${formatYen(perDay)}/日`;
+      }
+      document.getElementById('dailyPaceEl').textContent = paceText;
+
+      document.getElementById('totalPercentEl').textContent = `${totalPct}%`;
+      const bar = document.getElementById('totalProgressBar');
+      bar.style.width = `${Math.min(100, Math.max(0, totalPct))}%`;
+      bar.style.background = totalPct > 100 ? '#f43f5e' : totalPct >= 80 ? '#f59e0b' : '#10b981';
+
+      document.getElementById('categoryCards').innerHTML = CATEGORIES.map(cat => {
+        const budget = Number(budgets[cat.id]) || 0;
+        const spent = spentByCat[cat.id] || 0;
+        const remaining = budget - spent;
+        const pct = budget > 0 ? Math.round((spent / budget) * 100) : 0;
+        const fillCol = pct > 100 ? '#f43f5e' : pct >= 80 ? '#f59e0b' : cat.barColor;
+        const remCol = remaining < 0 ? '#e11d48' : pct >= 80 ? '#d97706' : '#0f172a';
+
+        return `
+          <div class="card" style="margin-bottom:0">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="tag ${cat.tagCls}">${cat.label}</span>
+              <span class="tabular" style="font-size:12px; font-weight:700; color:#94a3b8;">${pct}%</span>
+            </div>
+            <p class="stat-label" style="margin-top:8px">あと使える金額</p>
+            <p class="tabular" style="font-size:24px; font-weight:700; margin:2px 0 10px; color:${remCol}">${formatYen(remaining)}</p>
+            <div class="progress-bg" style="height:8px; margin-bottom:10px;">
+              <div class="progress-fill" style="width:${Math.min(100, Math.max(0, pct))}%; background:${fillCol};"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b;" class="tabular">
+              <span>使用: ${formatYen(spent)}</span>
+              <span>予算: ${formatYen(budget)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('barChartContainer').innerHTML = CATEGORIES.map(cat => {
+        const budget = Number(budgets[cat.id]) || 0;
+        const spent = spentByCat[cat.id] || 0;
+        const pct = budget > 0 ? Math.min(100, Math.round((spent / budget) * 100)) : 0;
+        const fillCol = spent > budget ? '#f43f5e' : cat.barColor;
+        return `
+          <div>
+            <div class="bar-item-head">
+              <span>${cat.short}</span>
+              <span class="tabular">${formatYen(spent)} / ${formatYen(budget)}</span>
+            </div>
+            <div class="progress-bg" style="height:14px;">
+              <div class="progress-fill" style="width:${pct}%; background:${fillCol};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const filtered = expenses
+        .filter(item => filterCategory === 'all' || item.category === filterCategory)
+        .filter(item => filterMethod === 'all' || item.method === filterMethod)
+        .slice()
+        .sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+
+      document.getElementById('historyCountBadge').textContent = `${filtered.length}件`;
+      const historyEl = document.getElementById('historyList');
+      if (filtered.length === 0) {
+        historyEl.innerHTML = `<p style="padding:28px 0; text-align:center; font-size:13px; color:#94a3b8;">この条件に一致する支出記録はまだありません。</p>`;
+      } else {
+        historyEl.innerHTML = filtered.map(item => {
+          const cat = CATEGORIES.find(c => c.id === item.category) || CATEGORIES[0];
+          const method = METHODS[item.method] || METHODS.card;
+          return `
+            <div class="history-item">
+              <div class="history-top">
+                <div class="history-badges">
+                  <span class="tag ${cat.tagCls}">${cat.short}</span>
+                  <span class="tag ${method.tagCls}">${method.short}</span>
+                  <span class="history-date tabular">${item.date}</span>
+                </div>
+                <span class="history-amt tabular">${formatYen(item.amount)}</span>
+              </div>
+              <div class="history-bottom">
+                <p class="history-memo">${escapeHtml(item.memo || cat.label)}</p>
+                <div class="history-actions">
+                  <button type="button" data-edit-id="${item.id}" class="act-edit edit-expense-btn">編集</button>
+                  <button type="button" data-del-id="${item.id}" class="act-del del-expense-btn">削除</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    const setupModal = document.getElementById('setupModal');
+    function openSetupModal() {
+      document.getElementById('gasUrlInput').value = apiConfig.url || '';
+      document.getElementById('tokenInput').value = apiConfig.token || 'cashflow2026';
+      setupModal.classList.add('open');
+    }
+    function closeSetupModal() { setupModal.classList.remove('open'); }
+    document.getElementById('closeSetupBtn').addEventListener('click', closeSetupModal);
+    document.getElementById('setupForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const url = document.getElementById('gasUrlInput').value.trim();
+      const token = document.getElementById('tokenInput').value.trim();
+      if (!url || !token) return;
+      saveConfig({ url, token });
+      closeSetupModal();
+      fetchAndRender();
+    });
+
+    document.getElementById('dateInput').value = toDateStr(new Date());
+    updateCategoryButtons();
+    updateMethodButtons();
+
+    document.getElementById('categoryButtons').addEventListener('click', e => {
+      const btn = e.target.closest('.cat-select-btn');
+      if (!btn) return;
+      selectedCategory = btn.dataset.cat;
+      updateCategoryButtons();
+    });
+
+    document.getElementById('methodButtons').addEventListener('click', e => {
+      const btn = e.target.closest('.method-select-btn');
+      if (!btn) return;
+      selectedMethod = btn.dataset.method;
+      updateMethodButtons();
+    });
+
+    document.querySelectorAll('.quick-add-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('amountInput');
+        input.value = (Number(input.value) || 0) + Number(btn.dataset.add);
+      });
+    });
+
+    document.getElementById('memoQuickRow').addEventListener('click', e => {
+      const chip = e.target.closest('.memo-chip');
+      if (!chip) return;
+      document.getElementById('memoInput').value = chip.dataset.memo;
+    });
+
+    document.getElementById('clearAmountBtn').addEventListener('click', () => {
+      document.getElementById('amountInput').value = '';
+      document.getElementById('amountInput').focus();
+    });
+
+    document.getElementById('expenseForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const amount = Number(document.getElementById('amountInput').value);
+      const date = document.getElementById('dateInput').value;
+      const memo = document.getElementById('memoInput').value.trim();
+      if (!amount || amount <= 0 || !date) {
+        showToast('金額と日付を正しく入力してください');
+        return;
+      }
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = '保存中...';
+
+      try {
+        const res = await apiPost({
+          action: 'add',
+          payload: { category: selectedCategory, method: selectedMethod, amount, date, memo }
+        });
+        document.getElementById('amountInput').value = '';
+        document.getElementById('memoInput').value = '';
+        showToast(res.syncedToDaily ? '保存しました（日次キャッシュフローにも反映）' : 'スプレッドシートに保存しました');
+        await fetchAndRender();
+      } catch (err) {
+        showToast('保存エラー: ' + (err.message || err));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '支出を記録してスプレッドシートへ保存';
+      }
+    });
+
+    const editModal = document.getElementById('editModal');
+    function openEditModal(item) {
+      document.getElementById('editIdInput').value = item.id;
+      document.getElementById('editCatSelect').value = item.category;
+      document.getElementById('editMethodSelect').value = item.method || 'card';
+      document.getElementById('editAmountInput').value = item.amount;
+      document.getElementById('editDateInput').value = item.date;
+      document.getElementById('editMemoInput').value = item.memo || '';
+      editModal.classList.add('open');
+    }
+    function closeEditModal() { editModal.classList.remove('open'); }
+    document.getElementById('closeEditBtn').addEventListener('click', closeEditModal);
+    document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
+
+    document.getElementById('editForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveEditBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = '更新中...';
+      const payload = {
+        id: document.getElementById('editIdInput').value,
+        category: document.getElementById('editCatSelect').value,
+        method: document.getElementById('editMethodSelect').value,
+        amount: Number(document.getElementById('editAmountInput').value),
+        date: document.getElementById('editDateInput').value,
+        memo: document.getElementById('editMemoInput').value.trim()
+      };
+      try {
+        const res = await apiPost({ action: 'update', payload });
+        closeEditModal();
+        const synced = res.syncedToDaily || res.removedFromDaily;
+        showToast(synced ? '記録を更新しました（日次キャッシュフローも更新）' : '記録を更新しました');
+        await fetchAndRender();
+      } catch (err) {
+        showToast('更新エラー: ' + (err.message || err));
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '更新する';
+      }
+    });
+
+    document.getElementById('historyList').addEventListener('click', async e => {
+      const editBtn = e.target.closest('.edit-expense-btn');
+      if (editBtn) {
+        const target = currentData.expenses.find(item => item.id === editBtn.dataset.editId);
+        if (target) openEditModal(target);
+        return;
+      }
+      const delBtn = e.target.closest('.del-expense-btn');
+      if (delBtn) {
+        try {
+          await apiPost({ action: 'delete', id: delBtn.dataset.delId });
+          showToast('記録を削除しました');
+          await fetchAndRender();
+        } catch (err) {
+          showToast('削除エラー: ' + (err.message || err));
+        }
+      }
+    });
+
+    document.getElementById('filterSelect').addEventListener('change', e => { filterCategory = e.target.value; render(); });
+    document.getElementById('methodFilterSelect').addEventListener('change', e => { filterMethod = e.target.value; render(); });
+    document.getElementById('prevCycleBtn').addEventListener('click', () => { cycleOffset -= 1; fetchAndRender(); });
+    document.getElementById('nextCycleBtn').addEventListener('click', () => { cycleOffset += 1; fetchAndRender(); });
+
+    const settingsModal = document.getElementById('settingsModal');
+    document.getElementById('openSettingsBtn').addEventListener('click', () => {
+      document.getElementById('budgetWalkInput').value = currentData.budgets.walk;
+      document.getElementById('budgetDriveInput').value = currentData.budgets.drive;
+      document.getElementById('budgetFreeInput').value = currentData.budgets.free;
+      settingsModal.classList.add('open');
+    });
+    function closeSettings() { settingsModal.classList.remove('open'); }
+    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+    document.getElementById('cancelSettingsBtn').addEventListener('click', closeSettings);
+    document.getElementById('openSetupFromSettingsBtn').addEventListener('click', () => {
+      closeSettings();
+      openSetupModal();
+    });
+
+    document.getElementById('settingsForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const newBudgets = {
+        walk: Math.max(0, Number(document.getElementById('budgetWalkInput').value) || 0),
+        drive: Math.max(0, Number(document.getElementById('budgetDriveInput').value) || 0),
+        free: Math.max(0, Number(document.getElementById('budgetFreeInput').value) || 0)
+      };
+      try {
+        await apiPost({ action: 'saveBudgets', budgets: newBudgets });
+        closeSettings();
+        showToast('月間予算を更新しました');
+        await fetchAndRender();
+      } catch (err) {
+        showToast('保存エラー: ' + (err.message || err));
+      }
+    });
+
+    fetchAndRender();
+  </script>
+</body>
+</html>
