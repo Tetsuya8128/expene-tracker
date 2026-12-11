@@ -258,7 +258,43 @@
     .modal-close { border: none; background: none; font-size: 22px; color: #94a3b8; cursor: pointer; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
     .map-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    #mapCanvas { flex: 1; min-height: 300px; width: 100%; border-radius: 12px; border: 1px solid #e2e8f0; background: #f1f5f9; z-index: 1; }
+    .map-stage { position: relative; flex: 1; min-height: 320px; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; background: #f1f5f9; }
+    #mapCanvas { height: 100%; width: 100%; z-index: 1; }
+    .pin-marker {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 999px; border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      color: #ffffff; font-weight: 800; font-size: 12px;
+      transition: transform 0.15s ease;
+    }
+    .pin-marker.active {
+      transform: scale(1.22);
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.28), 0 4px 10px rgba(15, 23, 42, 0.4);
+    }
+    .map-bottom-card {
+      position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 450;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+      display: none;
+    }
+    .map-bottom-card.open { display: block; }
+    .mbc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .mbc-title { font-size: 14px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.35; }
+    .mbc-sub { font-size: 11px; color: #64748b; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mbc-summary { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .mbc-total { font-size: 15px; font-weight: 800; color: #4f46e5; }
+    .mbc-count { font-size: 11px; font-weight: 700; background: #eef2ff; color: #4338ca; padding: 2px 8px; border-radius: 999px; }
+    .mbc-close { border: none; background: #f1f5f9; color: #64748b; width: 26px; height: 26px; border-radius: 999px; font-size: 16px; line-height: 1; cursor: pointer; flex-shrink: 0; }
+    .mbc-list { margin-top: 8px; padding-top: 8px; border-top: 1px solid #f1f5f9; max-height: 132px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .mbc-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; padding: 4px 6px; border-radius: 8px; background: #f8fafc; }
+    .mbc-row-left { min-width: 0; }
+    .mbc-row-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; color: #475569; font-size: 11px; }
+    .mbc-row-memo { font-size: 12px; color: #1e293b; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+    .mbc-row-amt { font-size: 13px; font-weight: 700; color: #0f172a; white-space: nowrap; }
     .map-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: #64748b; margin-top: 8px; }
     .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 999px; margin-right: 4px; vertical-align: middle; }
     .toast {
@@ -467,12 +503,28 @@
         </div>
         <span id="mapEmptyNote" style="font-size:12px; color:#64748b; display:none;">この期間に場所付きの記録がまだありません</span>
       </div>
-      <div id="mapCanvas"></div>
+      <div class="map-stage">
+        <div id="mapCanvas"></div>
+        <div id="mapBottomCard" class="map-bottom-card">
+          <div class="mbc-head">
+            <div style="min-width:0;">
+              <p id="mbcTitle" class="mbc-title"></p>
+              <p id="mbcAddr" class="mbc-sub"></p>
+            </div>
+            <button id="mbcCloseBtn" type="button" class="mbc-close">&times;</button>
+          </div>
+          <div class="mbc-summary">
+            <span id="mbcTotal" class="mbc-total tabular"></span>
+            <span id="mbcCount" class="mbc-count tabular"></span>
+          </div>
+          <div id="mbcList" class="mbc-list"></div>
+        </div>
+      </div>
       <div class="map-legend">
         <span><span class="legend-dot" style="background:#3b82f6;"></span>散歩動画</span>
         <span><span class="legend-dot" style="background:#8b5cf6;"></span>ドライブ</span>
         <span><span class="legend-dot" style="background:#10b981;"></span>自由費</span>
-        <span>※ ピンをタップすると金額・メモを表示します</span>
+        <span>※ 同じ場所は回数バッジ付きで1つにまとまります</span>
       </div>
     </div>
   </div>
@@ -974,6 +1026,66 @@
       }
     }
 
+    let activeGroupKey = null;
+    let markerRefs = {};
+
+    function closeMapBottomCard() {
+      document.getElementById('mapBottomCard').classList.remove('open');
+      if (activeGroupKey && markerRefs[activeGroupKey]) {
+        const el = markerRefs[activeGroupKey].getElement();
+        if (el) {
+          const pin = el.querySelector('.pin-marker');
+          if (pin) pin.classList.remove('active');
+        }
+      }
+      activeGroupKey = null;
+    }
+
+    function openMapBottomCard(group) {
+      if (activeGroupKey && markerRefs[activeGroupKey]) {
+        const prevEl = markerRefs[activeGroupKey].getElement();
+        if (prevEl) {
+          const prevPin = prevEl.querySelector('.pin-marker');
+          if (prevPin) prevPin.classList.remove('active');
+        }
+      }
+      activeGroupKey = group.key;
+      if (markerRefs[group.key]) {
+        const curEl = markerRefs[group.key].getElement();
+        if (curEl) {
+          const curPin = curEl.querySelector('.pin-marker');
+          if (curPin) curPin.classList.add('active');
+        }
+      }
+
+      document.getElementById('mbcTitle').textContent = '📍 ' + (group.placeName || '記録地点');
+      const addrEl = document.getElementById('mbcAddr');
+      addrEl.textContent = group.placeAddress || '';
+      addrEl.style.display = group.placeAddress ? 'block' : 'none';
+      document.getElementById('mbcTotal').textContent = '合計 ' + formatYen(group.totalAmount);
+      document.getElementById('mbcCount').textContent = `${group.items.length}回利用`;
+
+      document.getElementById('mbcList').innerHTML = group.items.map(item => {
+        const cat = CATEGORIES.find(c => c.id === item.category) || CATEGORIES[2];
+        const method = METHODS[item.method] || METHODS.card;
+        return `
+          <div class="mbc-row">
+            <div class="mbc-row-left">
+              <div class="mbc-row-meta">
+                <span class="tabular" style="font-weight:700;">${escapeHtml(item.date)}</span>
+                <span class="tag ${cat.tagCls}" style="padding:1px 6px; font-size:10px;">${escapeHtml(cat.short)}</span>
+                <span>${escapeHtml(method.short)}</span>
+              </div>
+              ${item.memo ? `<div class="mbc-row-memo">${escapeHtml(item.memo)}</div>` : ''}
+            </div>
+            <div class="mbc-row-amt tabular">${formatYen(item.amount)}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('mapBottomCard').classList.add('open');
+    }
+
     function renderMapMarkers(focusExpenseId) {
       if (typeof L === 'undefined') {
         showToast('地図ライブラリの読み込みに失敗しました');
@@ -986,8 +1098,11 @@
           attribution: '&copy; OpenStreetMap contributors'
         }).addTo(mapInstance);
         mapLayerGroup = L.layerGroup().addTo(mapInstance);
+        mapInstance.on('click', closeMapBottomCard);
       }
       mapLayerGroup.clearLayers();
+      markerRefs = {};
+      closeMapBottomCard();
 
       const catF = document.getElementById('mapCatFilter').value;
       const methodF = document.getElementById('mapMethodFilter').value;
@@ -998,49 +1113,71 @@
         return true;
       });
 
+      const groupMap = {};
+      pinned.forEach(item => {
+        const key = Number(item.lat).toFixed(5) + ',' + Number(item.lng).toFixed(5);
+        if (!groupMap[key]) {
+          groupMap[key] = {
+            key,
+            lat: Number(item.lat),
+            lng: Number(item.lng),
+            placeName: item.placeName || '',
+            placeAddress: item.placeAddress || '',
+            totalAmount: 0,
+            items: []
+          };
+        }
+        groupMap[key].items.push(item);
+        groupMap[key].totalAmount += Number(item.amount) || 0;
+        if (!groupMap[key].placeName && item.placeName) groupMap[key].placeName = item.placeName;
+        if (!groupMap[key].placeAddress && item.placeAddress) groupMap[key].placeAddress = item.placeAddress;
+      });
+
+      const groups = Object.values(groupMap).map(g => {
+        g.items.sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+        return g;
+      });
+
       const totalAmt = pinned.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-      document.getElementById('mapPinCountBadge').textContent = `${pinned.length}件`;
+      document.getElementById('mapPinCountBadge').textContent = `${groups.length}スポット (${pinned.length}件)`;
       document.getElementById('mapPinTotalBadge').textContent = formatYen(totalAmt);
       document.getElementById('mapEmptyNote').style.display = pinned.length === 0 ? 'inline' : 'none';
 
       const bounds = [];
-      let focusMarker = null;
-      let focusLatLng = null;
+      let focusGroup = null;
 
-      pinned.forEach(item => {
-        const cat = CATEGORIES.find(c => c.id === item.category) || CATEGORIES[2];
-        const method = METHODS[item.method] || METHODS.card;
-        const marker = L.circleMarker([item.lat, item.lng], {
-          radius: 10,
-          fillColor: cat.barColor,
-          color: '#ffffff',
-          weight: 2.5,
-          opacity: 1,
-          fillOpacity: 0.92
+      groups.forEach(group => {
+        const latestItem = group.items[0];
+        const cat = CATEGORIES.find(c => c.id === latestItem.category) || CATEGORIES[2];
+        const count = group.items.length;
+        const size = count > 1 ? 30 : 22;
+        const icon = L.divIcon({
+          className: '',
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+          html: `<div class="pin-marker" style="width:${size}px; height:${size}px; background:${cat.barColor};">${count > 1 ? count : ''}</div>`
         });
-        const popupHtml = `
-          <div style="font-family:sans-serif; min-width:170px; line-height:1.45;">
-            <div style="font-weight:700; font-size:14px; color:#0f172a; margin-bottom:4px;">${escapeHtml(item.placeName || '記録地点')}</div>
-            <div style="font-weight:700; font-size:15px; color:#4f46e5; margin-bottom:4px;">${formatYen(item.amount)}</div>
-            <div style="font-size:11px; color:#475569;">${escapeHtml(item.date)} ・ ${escapeHtml(cat.short)} ・ ${escapeHtml(method.short)}</div>
-            ${item.memo ? `<div style="font-size:12px; color:#1e293b; margin-top:4px;">📝 ${escapeHtml(item.memo)}</div>` : ''}
-            ${item.placeAddress ? `<div style="font-size:11px; color:#64748b; margin-top:4px;">${escapeHtml(item.placeAddress)}</div>` : ''}
-          </div>
-        `;
-        marker.bindPopup(popupHtml);
+
+        const marker = L.marker([group.lat, group.lng], { icon });
+        marker.on('click', ev => {
+          L.DomEvent.stopPropagation(ev);
+          openMapBottomCard(group);
+          mapInstance.panTo([group.lat, group.lng]);
+        });
         marker.addTo(mapLayerGroup);
-        bounds.push([item.lat, item.lng]);
-        if (focusExpenseId && item.id === focusExpenseId) {
-          focusMarker = marker;
-          focusLatLng = [item.lat, item.lng];
+        markerRefs[group.key] = marker;
+        bounds.push([group.lat, group.lng]);
+
+        if (focusExpenseId && group.items.some(it => it.id === focusExpenseId)) {
+          focusGroup = group;
         }
       });
 
       setTimeout(() => {
         mapInstance.invalidateSize();
-        if (focusMarker && focusLatLng) {
-          mapInstance.setView(focusLatLng, 16);
-          focusMarker.openPopup();
+        if (focusGroup) {
+          mapInstance.setView([focusGroup.lat, focusGroup.lng], 16);
+          openMapBottomCard(focusGroup);
         } else if (bounds.length === 1) {
           mapInstance.setView(bounds[0], 15);
         } else if (bounds.length > 1) {
@@ -1056,9 +1193,13 @@
       mapModal.classList.add('open');
       renderMapMarkers(focusExpenseId || null);
     }
-    function closeMapModal() { mapModal.classList.remove('open'); }
+    function closeMapModal() {
+      closeMapBottomCard();
+      mapModal.classList.remove('open');
+    }
     document.getElementById('openMapBtn').addEventListener('click', () => openMapModal(null));
     document.getElementById('closeMapBtn').addEventListener('click', closeMapModal);
+    document.getElementById('mbcCloseBtn').addEventListener('click', closeMapBottomCard);
     document.getElementById('mapCatFilter').addEventListener('change', () => renderMapMarkers(null));
     document.getElementById('mapMethodFilter').addEventListener('change', () => renderMapMarkers(null));
 
