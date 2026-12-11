@@ -95,6 +95,10 @@
     .pill-card { background: #eef2ff; color: #3730a3; border: 1px solid #e0e7ff; }
     .pill-bal { background: #ecfeff; color: #0e7490; border: 1px solid #cffafe; }
     .pill-cash { background: #fffbeb; color: #92400e; border: 1px solid #fef3c7; }
+    .ic-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+    @media (min-width: 640px) { .ic-grid { grid-template-columns: 1fr 1fr; } }
+    .pill-pasmo { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
+    .pill-suica { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
     .pill-bill { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; margin-top: 10px; }
     .progress-wrap { margin-top: 14px; }
     .progress-head { display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 6px; }
@@ -109,11 +113,17 @@
     .tag-card { background: #eef2ff; color: #4338ca; }
     .tag-bal { background: #ecfeff; color: #0e7490; }
     .tag-cash { background: #fffbeb; color: #b45309; }
+    .tag-pasmo { background: #f0fdfa; color: #0f766e; }
+    .tag-pasmo-chg { background: #fdf2f8; color: #be185d; }
+    .tag-suica { background: #f0fdf4; color: #15803d; }
+    .tag-suica-chg { background: #fff7ed; color: #c2410c; }
     .main-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
     @media (min-width: 900px) { .main-grid { grid-template-columns: 3fr 2fr; } }
     .sec-title { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 14px; }
     .field-label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px; }
     .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .btn-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    @media (min-width: 640px) { .btn-grid-2 { grid-template-columns: repeat(4, 1fr); } }
     .sel-btn {
       padding: 10px 4px;
       border-radius: 12px;
@@ -127,6 +137,8 @@
     .sel-btn.active-indigo { border-color: #4f46e5; background: #eef2ff; color: #4338ca; }
     .sel-btn.active-cyan { border-color: #06b6d4; background: #ecfeff; color: #0e7490; }
     .sel-btn.active-amber { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+    .sel-btn.active-teal { border-color: #14b8a6; background: #f0fdfa; color: #0f766e; }
+    .sel-btn.active-green { border-color: #22c55e; background: #f0fdf4; color: #15803d; }
     .input-row { display: flex; align-items: stretch; gap: 8px; width: 100%; }
     .input-row .input { flex: 1 1 auto; min-width: 0; }
     .input-row .btn { white-space: nowrap; flex-shrink: 0; }
@@ -369,6 +381,30 @@
         </div>
       </div>
 
+      <div class="ic-grid">
+        <div class="pill-box pill-pasmo">
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>🚇 PASMO残高</span>
+              <span id="pasmoBalanceEl" class="tabular" style="font-size:15px; font-weight:800;">¥471</span>
+            </div>
+            <span id="pasmoSpentCycleEl" class="tabular" style="font-size:11px; opacity:0.85;">今サイクル利用: ¥0</span>
+          </div>
+          <button id="openPasmoChargeBtn" type="button" class="btn" style="background:#0d9488; color:#fff; border-color:#0d9488; padding:6px 10px; font-size:12px; white-space:nowrap;">＋チャージ</button>
+        </div>
+
+        <div class="pill-box pill-suica">
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>🐧 Suica残高</span>
+              <span id="suicaBalanceEl" class="tabular" style="font-size:15px; font-weight:800;">¥0</span>
+            </div>
+            <span id="suicaSpentCycleEl" class="tabular" style="font-size:11px; opacity:0.85;">今サイクル利用: ¥0</span>
+          </div>
+          <button id="openSuicaChargeBtn" type="button" class="btn" style="background:#16a34a; color:#fff; border-color:#16a34a; padding:6px 10px; font-size:12px; white-space:nowrap;">＋チャージ</button>
+        </div>
+      </div>
+
       <div class="pill-box pill-bill">
         <span id="billDateLabel">🏦 10日のau PAY引き落とし総額</span>
         <span id="billTotalEl" class="tabular" style="font-size:15px;">--</span>
@@ -399,11 +435,16 @@
           </div>
 
           <label class="field-label">支払手段</label>
-          <div class="btn-grid-3" id="methodButtons">
+          <div class="btn-grid-2" id="methodButtons">
             <button type="button" data-method="card" class="sel-btn method-select-btn">💳 カード</button>
             <button type="button" data-method="balance" class="sel-btn method-select-btn">📱 au PAY残高</button>
             <button type="button" data-method="cash" class="sel-btn method-select-btn">💵 現金</button>
+            <button type="button" data-method="pasmo" class="sel-btn method-select-btn">🚇 PASMO</button>
+            <button type="button" data-method="suica" class="sel-btn method-select-btn">🐧 Suica</button>
           </div>
+          <p id="pasmoMethodNote" style="display:none; font-size:11px; color:#0f766e; background:#f0fdfa; border:1px solid #ccfbf1; padding:6px 10px; border-radius:8px; margin:0 0 12px;">
+            ※ IC残高（PASMO / Suica）から引かれます（カテゴリ予算はチャージ時に計上されるため二重計上されません）
+          </p>
 
           <label for="amountInput" class="field-label">金額（円）</label>
           <div class="input-row">
@@ -482,6 +523,10 @@
             <option value="card">💳 カードのみ</option>
             <option value="balance">📱 au PAY残高のみ</option>
             <option value="cash">💵 現金のみ</option>
+            <option value="pasmo">🚇 PASMOのみ</option>
+            <option value="pasmo_charge">🚇 PASMOチャージのみ</option>
+            <option value="suica">🐧 Suicaのみ</option>
+            <option value="suica_charge">🐧 Suicaチャージのみ</option>
           </select>
         </div>
       </div>
@@ -517,6 +562,10 @@
             <option value="card">💳 カード</option>
             <option value="balance">📱 au PAY残高</option>
             <option value="cash">💵 現金</option>
+            <option value="pasmo">🚇 PASMO</option>
+            <option value="pasmo_charge">🚇 PASMOチャージ</option>
+            <option value="suica">🐧 Suica</option>
+            <option value="suica_charge">🐧 Suicaチャージ</option>
           </select>
         </div>
         <span id="mapEmptyNote" style="font-size:12px; color:#64748b; display:none;">この期間に場所付きの記録がまだありません</span>
@@ -591,6 +640,14 @@
           <label for="budgetFreeInput" class="field-label">✨ 毎月自由に使えるお金</label>
           <input id="budgetFreeInput" type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="100" required class="input tabular" />
         </div>
+        <div style="margin-bottom:12px">
+          <label for="pasmoInitInput" class="field-label">🚇 PASMO 基準残高（初期残高）</label>
+          <input id="pasmoInitInput" type="number" inputmode="numeric" pattern="[0-9]*" step="1" required class="input tabular" />
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="suicaInitInput" class="field-label">🐧 Suica 基準残高（初期残高）</label>
+          <input id="suicaInitInput" type="number" inputmode="numeric" pattern="[0-9]*" step="1" required class="input tabular" />
+        </div>
         <div style="margin-top:16px; padding-top:12px; border-top:1px solid #f1f5f9;">
           <button type="button" id="openSetupFromSettingsBtn" class="btn" style="width:100%; font-size:12px;">接続先URL・合言葉を変更する</button>
         </div>
@@ -625,6 +682,10 @@
             <option value="card">💳 au PAYカード</option>
             <option value="balance">📱 au PAY残高</option>
             <option value="cash">💵 現金</option>
+            <option value="pasmo">🚇 PASMO</option>
+            <option value="pasmo_charge">🚇 PASMOチャージ（カード）</option>
+            <option value="suica">🐧 Suica</option>
+            <option value="suica_charge">🐧 Suicaチャージ（カード）</option>
           </select>
         </div>
         <div style="margin-bottom:12px">
@@ -662,6 +723,49 @@
     </div>
   </div>
 
+    <!-- PASMO Charge Modal -->
+  <div id="pasmoChargeModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="icChargeModalTitle" style="margin:0; font-size:17px;">🚇 PASMOへチャージ</h3>
+        <button id="closePasmoChargeBtn" type="button" class="modal-close">&times;</button>
+      </div>
+      <p style="font-size:12px; color:#64748b; margin-top:0;">au PAYゴールドカード（リアルタイムチャージ）として選択カテゴリの予算から計上し、IC残高を増やします。</p>
+      <form id="pasmoChargeForm">
+        <div style="margin-bottom:12px">
+          <label for="pasmoCatSelect" class="field-label">計上する予算カテゴリ</label>
+          <select id="pasmoCatSelect" class="input">
+            <option value="walk">🚶 YouTube 散歩動画（¥15,000枠）</option>
+            <option value="drive">🚗 YouTube ドライブ（¥15,000枠）</option>
+            <option value="free">✨ 自由に使えるお金</option>
+          </select>
+        </div>
+        <div style="margin-bottom:8px">
+          <label for="pasmoChargeAmountInput" class="field-label">チャージ金額（円）</label>
+          <input id="pasmoChargeAmountInput" type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" placeholder="例: 3000" required class="input tabular" />
+        </div>
+        <div class="quick-row" style="margin-top:0; margin-bottom:12px;">
+          <button type="button" data-pasmo-add="1000" class="quick-btn pasmo-quick-btn tabular">+¥1,000</button>
+          <button type="button" data-pasmo-add="2000" class="quick-btn pasmo-quick-btn tabular">+¥2,000</button>
+          <button type="button" data-pasmo-add="3000" class="quick-btn pasmo-quick-btn tabular">+¥3,000</button>
+          <button type="button" data-pasmo-add="5000" class="quick-btn pasmo-quick-btn tabular">+¥5,000</button>
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="pasmoChargeDateInput" class="field-label">チャージ日</label>
+          <input id="pasmoChargeDateInput" type="date" required class="input" />
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="pasmoChargeMemoInput" class="field-label">メモ</label>
+          <input id="pasmoChargeMemoInput" type="text" maxlength="40" value="PASMOチャージ（リアルタイム）" class="input" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelPasmoChargeBtn" class="btn">キャンセル</button>
+          <button id="savePasmoChargeBtn" type="submit" class="btn" style="background:#0d9488; color:#fff; border-color:#0d9488;">チャージを記録する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -676,13 +780,21 @@
     const METHODS = {
       card: { short: '💳 カード', tagCls: 'tag-card' },
       balance: { short: '📱 残高', tagCls: 'tag-bal' },
-      cash: { short: '💵 現金', tagCls: 'tag-cash' }
+      cash: { short: '💵 現金', tagCls: 'tag-cash' },
+      pasmo: { short: '🚇 PASMO', tagCls: 'tag-pasmo' },
+      pasmo_charge: { short: '🚇 PASMOチャージ', tagCls: 'tag-pasmo-chg' },
+      suica: { short: '🐧 Suica', tagCls: 'tag-suica' },
+      suica_charge: { short: '🐧 Suicaチャージ', tagCls: 'tag-suica-chg' }
     };
 
     let apiConfig = loadConfig();
     let currentData = {
       cycle: { label: '--', startStr: '', endStr: '', totalDays: 30 },
       budgets: { walk: 15000, drive: 15000, free: 30000 },
+      pasmoInit: 471,
+      pasmoBalance: 471,
+      suicaInit: 0,
+      suicaBalance: 0,
       expenses: [],
       allPinnedExpenses: [],
       frequentPlaces: [],
@@ -749,11 +861,15 @@
         if (btn.dataset.method === selectedMethod) {
           if (selectedMethod === 'cash') btn.className = 'sel-btn method-select-btn active-amber';
           else if (selectedMethod === 'balance') btn.className = 'sel-btn method-select-btn active-cyan';
+          else if (selectedMethod === 'pasmo') btn.className = 'sel-btn method-select-btn active-teal';
+          else if (selectedMethod === 'suica') btn.className = 'sel-btn method-select-btn active-green';
           else btn.className = 'sel-btn method-select-btn active-indigo';
         } else {
           btn.className = 'sel-btn method-select-btn';
         }
       });
+      const noteEl = document.getElementById('pasmoMethodNote');
+      if (noteEl) noteEl.style.display = (selectedMethod === 'pasmo' || selectedMethod === 'suica') ? 'block' : 'none';
     }
 
     function renderSelectedPlace(target) {
@@ -937,14 +1053,34 @@
       let cardTotal = 0;
       let balanceTotal = 0;
       let cashTotal = 0;
+      let pasmoSpentCycle = 0;
+      let suicaSpentCycle = 0;
 
       expenses.forEach(item => {
         const amt = Number(item.amount) || 0;
-        if (spentByCat[item.category] !== undefined) spentByCat[item.category] += amt;
-        if (item.method === 'cash') cashTotal += amt;
-        else if (item.method === 'balance') balanceTotal += amt;
-        else cardTotal += amt;
+        if (item.method === 'pasmo') {
+          pasmoSpentCycle += amt;
+        } else if (item.method === 'suica') {
+          suicaSpentCycle += amt;
+        } else {
+          if (spentByCat[item.category] !== undefined) spentByCat[item.category] += amt;
+          if (item.method === 'cash') cashTotal += amt;
+          else if (item.method === 'balance') balanceTotal += amt;
+          else cardTotal += amt;
+        }
       });
+
+      const pasmoBal = typeof currentData.pasmoBalance === 'number' ? currentData.pasmoBalance : 471;
+      const pasmoBalEl = document.getElementById('pasmoBalanceEl');
+      pasmoBalEl.textContent = formatYen(pasmoBal);
+      pasmoBalEl.style.color = pasmoBal < 0 ? '#e11d48' : '#0f766e';
+      document.getElementById('pasmoSpentCycleEl').textContent = `今サイクル利用: ${formatYen(pasmoSpentCycle)}`;
+
+      const suicaBal = typeof currentData.suicaBalance === 'number' ? currentData.suicaBalance : 0;
+      const suicaBalEl = document.getElementById('suicaBalanceEl');
+      suicaBalEl.textContent = formatYen(suicaBal);
+      suicaBalEl.style.color = suicaBal < 0 ? '#e11d48' : '#15803d';
+      document.getElementById('suicaSpentCycleEl').textContent = `今サイクル利用: ${formatYen(suicaSpentCycle)}`;
 
       const totalBudget = CATEGORIES.reduce((sum, c) => sum + (Number(budgets[c.id]) || 0), 0);
       const totalSpent = Object.values(spentByCat).reduce((sum, v) => sum + v, 0);
@@ -1277,7 +1413,63 @@
       if (!url || !token) return;
       saveConfig({ url, token });
       closeSetupModal();
-      document.getElementById('hardReloadBtn').addEventListener('click', () => {
+      const pasmoChargeModal = document.getElementById('pasmoChargeModal');
+    let icChargeTarget = 'pasmo_charge';
+    function openIcChargeModal(target) {
+      icChargeTarget = target === 'suica_charge' ? 'suica_charge' : 'pasmo_charge';
+      const isSuica = icChargeTarget === 'suica_charge';
+      document.getElementById('icChargeModalTitle').textContent = isSuica ? '🐧 Suicaへチャージ' : '🚇 PASMOへチャージ';
+      const saveBtn = document.getElementById('savePasmoChargeBtn');
+      saveBtn.style.background = isSuica ? '#16a34a' : '#0d9488';
+      saveBtn.style.borderColor = isSuica ? '#16a34a' : '#0d9488';
+      document.getElementById('pasmoCatSelect').value = 'walk';
+      document.getElementById('pasmoChargeAmountInput').value = '';
+      document.getElementById('pasmoChargeDateInput').value = toDateStr(new Date());
+      document.getElementById('pasmoChargeMemoInput').value = isSuica ? 'Suicaチャージ（リアルタイム）' : 'PASMOチャージ（リアルタイム）';
+      pasmoChargeModal.classList.add('open');
+    }
+    function closePasmoChargeModal() { pasmoChargeModal.classList.remove('open'); }
+    document.getElementById('openPasmoChargeBtn').addEventListener('click', () => openIcChargeModal('pasmo_charge'));
+    document.getElementById('openSuicaChargeBtn').addEventListener('click', () => openIcChargeModal('suica_charge'));
+    document.getElementById('closePasmoChargeBtn').addEventListener('click', closePasmoChargeModal);
+    document.getElementById('cancelPasmoChargeBtn').addEventListener('click', closePasmoChargeModal);
+    document.querySelectorAll('.pasmo-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('pasmoChargeAmountInput');
+        input.value = (Number(input.value) || 0) + Number(btn.dataset.pasmoAdd);
+      });
+    });
+    document.getElementById('pasmoChargeForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const amount = Number(document.getElementById('pasmoChargeAmountInput').value);
+      const date = document.getElementById('pasmoChargeDateInput').value;
+      const category = document.getElementById('pasmoCatSelect').value;
+      const isSuica = icChargeTarget === 'suica_charge';
+      const memo = document.getElementById('pasmoChargeMemoInput').value.trim() || (isSuica ? 'Suicaチャージ' : 'PASMOチャージ');
+      if (!amount || amount <= 0 || !date) {
+        showToast('金額と日付を正しく入力してください');
+        return;
+      }
+      const btn = document.getElementById('savePasmoChargeBtn');
+      btn.disabled = true;
+      btn.textContent = '記録中...';
+      try {
+        await apiPost({
+          action: 'add',
+          payload: { category, method: icChargeTarget, amount, date, memo }
+        });
+        closePasmoChargeModal();
+        showToast((isSuica ? 'Suica' : 'PASMO') + 'チャージを記録し、残高に反映しました');
+        await fetchAndRender();
+      } catch (err) {
+        showToast('チャージ保存エラー: ' + (err.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'チャージを記録する';
+      }
+    });
+
+    document.getElementById('hardReloadBtn').addEventListener('click', () => {
       showToast('最新バージョンを読み込んでいます...');
       setTimeout(() => {
         window.location.replace(window.location.pathname + '?v=' + Date.now());
@@ -1484,6 +1676,8 @@
       document.getElementById('budgetWalkInput').value = currentData.budgets.walk;
       document.getElementById('budgetDriveInput').value = currentData.budgets.drive;
       document.getElementById('budgetFreeInput').value = currentData.budgets.free;
+      document.getElementById('pasmoInitInput').value = typeof currentData.pasmoInit === 'number' ? currentData.pasmoInit : 471;
+      document.getElementById('suicaInitInput').value = typeof currentData.suicaInit === 'number' ? currentData.suicaInit : 0;
       settingsModal.classList.add('open');
     });
     function closeSettings() { settingsModal.classList.remove('open'); }
@@ -1501,8 +1695,10 @@
         drive: Math.max(0, Number(document.getElementById('budgetDriveInput').value) || 0),
         free: Math.max(0, Number(document.getElementById('budgetFreeInput').value) || 0)
       };
+      const pasmoInit = Math.round(Number(document.getElementById('pasmoInitInput').value) || 0);
+      const suicaInit = Math.round(Number(document.getElementById('suicaInitInput').value) || 0);
       try {
-        await apiPost({ action: 'saveBudgets', budgets: newBudgets });
+        await apiPost({ action: 'saveBudgets', budgets: newBudgets, pasmoInit, suicaInit });
         closeSettings();
         showToast('月間予算を更新しました');
         await fetchAndRender();
