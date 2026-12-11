@@ -407,7 +407,7 @@
 
           <label for="amountInput" class="field-label">金額（円）</label>
           <div class="input-row">
-            <input id="amountInput" type="number" min="1" step="1" placeholder="例: 1500" required class="input tabular" />
+            <input id="amountInput" type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" placeholder="例: 1500" required class="input tabular" />
             <button type="button" id="clearAmountBtn" class="btn">クリア</button>
           </div>
           <div class="quick-row">
@@ -445,6 +445,7 @@
             <div class="place-actions">
               <button type="button" id="nearbyPlacesBtn" class="btn" style="font-size:12px;">📍 近くのお店（GPS）</button>
             </div>
+            <div id="frequentPlacesRow" class="quick-row" style="margin-top:8px; margin-bottom:0; display:none;"></div>
             <div id="placeResults" class="place-results"></div>
             <div id="placeSelected" class="place-selected">
               <span id="placeSelectedText"></span>
@@ -501,6 +502,10 @@
       </div>
       <div class="map-toolbar">
         <div class="filter-row">
+          <select id="mapScopeFilter" class="select">
+            <option value="cycle">今サイクル</option>
+            <option value="all">全期間</option>
+          </select>
           <select id="mapCatFilter" class="select">
             <option value="all">全カテゴリ</option>
             <option value="walk">🚶 散歩動画</option>
@@ -576,15 +581,15 @@
       <form id="settingsForm">
         <div style="margin-bottom:12px">
           <label for="budgetWalkInput" class="field-label">🚶 YouTube 撮影経費（散歩動画）</label>
-          <input id="budgetWalkInput" type="number" min="0" step="100" required class="input tabular" />
+          <input id="budgetWalkInput" type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="100" required class="input tabular" />
         </div>
         <div style="margin-bottom:12px">
           <label for="budgetDriveInput" class="field-label">🚗 YouTube 撮影経費（ドライブ動画）</label>
-          <input id="budgetDriveInput" type="number" min="0" step="100" required class="input tabular" />
+          <input id="budgetDriveInput" type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="100" required class="input tabular" />
         </div>
         <div style="margin-bottom:12px">
           <label for="budgetFreeInput" class="field-label">✨ 毎月自由に使えるお金</label>
-          <input id="budgetFreeInput" type="number" min="0" step="100" required class="input tabular" />
+          <input id="budgetFreeInput" type="number" inputmode="numeric" pattern="[0-9]*" min="0" step="100" required class="input tabular" />
         </div>
         <div style="margin-top:16px; padding-top:12px; border-top:1px solid #f1f5f9;">
           <button type="button" id="openSetupFromSettingsBtn" class="btn" style="width:100%; font-size:12px;">接続先URL・合言葉を変更する</button>
@@ -624,7 +629,7 @@
         </div>
         <div style="margin-bottom:12px">
           <label for="editAmountInput" class="field-label">金額（円）</label>
-          <input id="editAmountInput" type="number" min="1" step="1" required class="input tabular" />
+          <input id="editAmountInput" type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" required class="input tabular" />
         </div>
         <div style="margin-bottom:12px">
           <label for="editDateInput" class="field-label">利用日</label>
@@ -679,6 +684,8 @@
       cycle: { label: '--', startStr: '', endStr: '', totalDays: 30 },
       budgets: { walk: 15000, drive: 15000, free: 30000 },
       expenses: [],
+      allPinnedExpenses: [],
+      frequentPlaces: [],
       billInfo: { date: '', amount: null }
     };
     let selectedCategory = 'free';
@@ -891,8 +898,39 @@
       }
     }
 
+    function renderFrequentPlaces() {
+      const row = document.getElementById('frequentPlacesRow');
+      const list = Array.isArray(currentData.frequentPlaces) ? currentData.frequentPlaces : [];
+      if (list.length === 0) {
+        row.style.display = 'none';
+        row.innerHTML = '';
+        return;
+      }
+      row.style.display = 'flex';
+      row.innerHTML = list.map((p, idx) =>
+        `<button type="button" class="memo-chip freq-place-chip" data-idx="${idx}">⭐ ${escapeHtml(p.name)}</button>`
+      ).join('');
+      row.querySelectorAll('.freq-place-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const picked = list[Number(btn.dataset.idx)];
+          if (!picked) return;
+          selectedPlace = {
+            name: picked.name,
+            address: picked.address || '',
+            lat: picked.lat,
+            lng: picked.lng
+          };
+          renderSelectedPlace('add');
+          const resBox = document.getElementById('placeResults');
+          resBox.classList.remove('open');
+          resBox.innerHTML = '';
+        });
+      });
+    }
+
     function render() {
       const { cycle, budgets, expenses, billInfo } = currentData;
+      renderFrequentPlaces();
       document.getElementById('cycleLabel').textContent = cycle.label;
 
       const spentByCat = { walk: 0, drive: 0, free: 0 };
@@ -1117,9 +1155,13 @@
       markerRefs = {};
       closeMapBottomCard();
 
+      const scopeF = document.getElementById('mapScopeFilter').value;
       const catF = document.getElementById('mapCatFilter').value;
       const methodF = document.getElementById('mapMethodFilter').value;
-      const pinned = currentData.expenses.filter(item => {
+      const sourceList = (scopeF === 'all' && Array.isArray(currentData.allPinnedExpenses) && currentData.allPinnedExpenses.length > 0)
+        ? currentData.allPinnedExpenses
+        : currentData.expenses;
+      const pinned = sourceList.filter(item => {
         if (item.lat === null || item.lng === null) return false;
         if (catF !== 'all' && item.category !== catF) return false;
         if (methodF !== 'all' && item.method !== methodF) return false;
@@ -1203,6 +1245,9 @@
 
     const mapModal = document.getElementById('mapModal');
     function openMapModal(focusExpenseId) {
+      if (focusExpenseId) {
+        document.getElementById('mapScopeFilter').value = 'cycle';
+      }
       mapModal.classList.add('open');
       renderMapMarkers(focusExpenseId || null);
     }
@@ -1213,6 +1258,7 @@
     document.getElementById('openMapBtn').addEventListener('click', () => openMapModal(null));
     document.getElementById('closeMapBtn').addEventListener('click', closeMapModal);
     document.getElementById('mbcCloseBtn').addEventListener('click', closeMapBottomCard);
+    document.getElementById('mapScopeFilter').addEventListener('change', () => renderMapMarkers(null));
     document.getElementById('mapCatFilter').addEventListener('change', () => renderMapMarkers(null));
     document.getElementById('mapMethodFilter').addEventListener('change', () => renderMapMarkers(null));
 
@@ -1413,6 +1459,11 @@
       }
       const delBtn = e.target.closest('.del-expense-btn');
       if (delBtn) {
+        const target = currentData.expenses.find(item => item.id === delBtn.dataset.delId);
+        const label = target
+          ? `${target.date} / ${formatYen(target.amount)}${target.memo ? '（' + target.memo + '）' : (target.placeName ? '（' + target.placeName + '）' : '')}`
+          : 'この記録';
+        if (!window.confirm(label + ' を削除しますか？')) return;
         try {
           await apiPost({ action: 'delete', id: delBtn.dataset.delId });
           showToast('記録を削除しました');
