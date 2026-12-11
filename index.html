@@ -329,6 +329,7 @@
         <div id="cycleLabel" class="cycle-badge tabular">読込中...</div>
         <button id="nextCycleBtn" type="button" class="btn">翌月 ▶</button>
         <button id="openMapBtn" type="button" class="btn btn-map">🗺️ マップ</button>
+        <button id="hardReloadBtn" type="button" class="btn" title="最新画面に更新">↻</button>
         <button id="openSettingsBtn" type="button" class="btn btn-dark">設定</button>
       </div>
     </header>
@@ -1230,7 +1231,14 @@
       if (!url || !token) return;
       saveConfig({ url, token });
       closeSetupModal();
-      fetchAndRender();
+      document.getElementById('hardReloadBtn').addEventListener('click', () => {
+      showToast('最新バージョンを読み込んでいます...');
+      setTimeout(() => {
+        window.location.replace(window.location.pathname + '?v=' + Date.now());
+      }, 200);
+    });
+
+    fetchAndRender();
     });
 
     document.getElementById('dateInput').value = toDateStr(new Date());
