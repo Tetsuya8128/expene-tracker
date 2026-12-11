@@ -127,15 +127,26 @@
     .sel-btn.active-indigo { border-color: #4f46e5; background: #eef2ff; color: #4338ca; }
     .sel-btn.active-cyan { border-color: #06b6d4; background: #ecfeff; color: #0e7490; }
     .sel-btn.active-amber { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
-    .input-row { display: flex; gap: 8px; }
+    .input-row { display: flex; align-items: stretch; gap: 8px; width: 100%; }
+    .input-row .input { flex: 1 1 auto; min-width: 0; }
+    .input-row .btn { white-space: nowrap; flex-shrink: 0; }
     .input {
+      display: block;
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding: 10px 12px;
       border: 1px solid #cbd5e1;
       border-radius: 12px;
       font-size: 15px;
       font-weight: 600;
       background: #fff;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="date"].input {
+      min-height: 44px;
+      text-align: left;
     }
     .quick-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; margin-bottom: 14px; }
     .quick-btn {
@@ -159,6 +170,7 @@
       cursor: pointer;
     }
     .two-col { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+    .two-col > div { min-width: 0; }
     @media (min-width: 640px) { .two-col { grid-template-columns: 1fr 1fr; } }
     .place-box {
       background: #f8fafc;
