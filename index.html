@@ -1413,7 +1413,10 @@
       if (!url || !token) return;
       saveConfig({ url, token });
       closeSetupModal();
-      const pasmoChargeModal = document.getElementById('pasmoChargeModal');
+      fetchAndRender();
+    });
+
+    const pasmoChargeModal = document.getElementById('pasmoChargeModal');
     let icChargeTarget = 'pasmo_charge';
     function openIcChargeModal(target) {
       icChargeTarget = target === 'suica_charge' ? 'suica_charge' : 'pasmo_charge';
@@ -1474,9 +1477,6 @@
       setTimeout(() => {
         window.location.replace(window.location.pathname + '?v=' + Date.now());
       }, 200);
-    });
-
-    fetchAndRender();
     });
 
     document.getElementById('dateInput').value = toDateStr(new Date());
@@ -1711,3 +1711,4 @@
   </script>
 </body>
 </html>
+
