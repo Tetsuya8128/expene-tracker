@@ -130,8 +130,10 @@
     .tag-cash { background: #fefce8; color: #a16207; }
     .tag-pasmo { background: #fdf2f8; color: #be185d; }
     .tag-pasmo-chg { background: #fce7f3; color: #9d174d; }
+    .tag-pasmo-chg-merpay { background: #ffe4e6; color: #9f1239; }
     .tag-suica { background: #f0fdf4; color: #15803d; }
     .tag-suica-chg { background: #dcfce7; color: #166534; }
+    .tag-suica-chg-merpay { background: #ecfccb; color: #3f6212; }
     .tag-merpay { background: #fff1f2; color: #be123c; }
     .main-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
     @media (min-width: 900px) { .main-grid { grid-template-columns: 3fr 2fr; } }
@@ -578,9 +580,11 @@
             <option value="cash">💵 現金のみ</option>
             <option value="merpay">🔴 メルペイのみ</option>
             <option value="pasmo">🚇 PASMOのみ</option>
-            <option value="pasmo_charge">🚇 PASMOチャージのみ</option>
+            <option value="pasmo_charge">🚇 PASMOチャージ（カード）のみ</option>
+            <option value="pasmo_charge_merpay">🚇 PASMOチャージ（メルペイ）のみ</option>
             <option value="suica">🐧 Suicaのみ</option>
-            <option value="suica_charge">🐧 Suicaチャージのみ</option>
+            <option value="suica_charge">🐧 Suicaチャージ（カード）のみ</option>
+            <option value="suica_charge_merpay">🐧 Suicaチャージ（メルペイ）のみ</option>
           </select>
         </div>
       </div>
@@ -618,9 +622,11 @@
             <option value="cash">💵 現金</option>
             <option value="merpay">🔴 メルペイ</option>
             <option value="pasmo">🚇 PASMO</option>
-            <option value="pasmo_charge">🚇 PASMOチャージ</option>
+            <option value="pasmo_charge">🚇 PASMOチャージ（カード）</option>
+            <option value="pasmo_charge_merpay">🚇 PASMOチャージ（メルペイ）</option>
             <option value="suica">🐧 Suica</option>
-            <option value="suica_charge">🐧 Suicaチャージ</option>
+            <option value="suica_charge">🐧 Suicaチャージ（カード）</option>
+            <option value="suica_charge_merpay">🐧 Suicaチャージ（メルペイ）</option>
           </select>
         </div>
         <span id="mapEmptyNote" style="font-size:12px; color:#64748b; display:none;">この期間に場所付きの記録がまだありません</span>
@@ -744,8 +750,10 @@
             <option value="merpay">🔴 メルペイ（定額払い）</option>
             <option value="pasmo">🚇 PASMO</option>
             <option value="pasmo_charge">🚇 PASMOチャージ（カード）</option>
+            <option value="pasmo_charge_merpay">🚇 PASMOチャージ（メルペイ）</option>
             <option value="suica">🐧 Suica</option>
             <option value="suica_charge">🐧 Suicaチャージ（カード）</option>
+            <option value="suica_charge_merpay">🐧 Suicaチャージ（メルペイ）</option>
           </select>
         </div>
         <div style="margin-bottom:12px">
@@ -790,8 +798,15 @@
         <h3 id="icChargeModalTitle" style="margin:0; font-size:17px;">🚇 PASMOへチャージ</h3>
         <button id="closePasmoChargeBtn" type="button" class="modal-close">&times;</button>
       </div>
-      <p style="font-size:12px; color:#64748b; margin-top:0;">au PAYゴールドカード（リアルタイムチャージ）として選択カテゴリの予算から計上し、IC残高を増やします。</p>
+      <p id="icChargeModalDesc" style="font-size:12px; color:#64748b; margin-top:0;">au PAYゴールドカード（リアルタイムチャージ）として選択カテゴリの予算から計上し、IC残高を増やします。</p>
       <form id="pasmoChargeForm">
+        <div style="margin-bottom:12px">
+          <label for="icChargeSourceSelect" class="field-label">チャージ元（支払い方法）</label>
+          <select id="icChargeSourceSelect" class="input">
+            <option value="card">💳 au PAYゴールドカード（au PAY引落に加算）</option>
+            <option value="merpay">🔴 メルペイ（メルペイ残高・定額払い枠から減算）</option>
+          </select>
+        </div>
         <div style="margin-bottom:12px">
           <label for="pasmoCatSelect" class="field-label">計上する予算カテゴリ</label>
           <select id="pasmoCatSelect" class="input">
@@ -842,9 +857,11 @@
       balance: { short: '📱 残高', tagCls: 'tag-bal' },
       cash: { short: '💵 現金', tagCls: 'tag-cash' },
       pasmo: { short: '🚇 PASMO', tagCls: 'tag-pasmo' },
-      pasmo_charge: { short: '🚇 PASMOチャージ', tagCls: 'tag-pasmo-chg' },
+      pasmo_charge: { short: '🚇 PASMOチャージ(カード)', tagCls: 'tag-pasmo-chg' },
+      pasmo_charge_merpay: { short: '🚇 PASMOチャージ(メルペイ)', tagCls: 'tag-pasmo-chg-merpay' },
       suica: { short: '🐧 Suica', tagCls: 'tag-suica' },
-      suica_charge: { short: '🐧 Suicaチャージ', tagCls: 'tag-suica-chg' },
+      suica_charge: { short: '🐧 Suicaチャージ(カード)', tagCls: 'tag-suica-chg' },
+      suica_charge_merpay: { short: '🐧 Suicaチャージ(メルペイ)', tagCls: 'tag-suica-chg-merpay' },
       merpay: { short: '🔴 メルペイ', tagCls: 'tag-merpay' }
     };
 
@@ -1133,7 +1150,7 @@
           if (spentByCat[item.category] !== undefined) spentByCat[item.category] += amt;
           if (item.method === 'cash') cashTotal += amt;
           else if (item.method === 'balance') balanceTotal += amt;
-          else if (item.method === 'merpay') merpayTotal += amt;
+          else if (item.method === 'merpay' || item.method === 'pasmo_charge_merpay' || item.method === 'suica_charge_merpay') merpayTotal += amt;
           else cardTotal += amt;
         }
       });
@@ -1517,6 +1534,19 @@
 
     const pasmoChargeModal = document.getElementById('pasmoChargeModal');
     let icChargeTarget = 'pasmo_charge';
+    function updateIcChargeSourceUI() {
+      const isSuica = icChargeTarget === 'suica_charge';
+      const source = document.getElementById('icChargeSourceSelect').value;
+      const descEl = document.getElementById('icChargeModalDesc');
+      const memoEl = document.getElementById('pasmoChargeMemoInput');
+      if (source === 'merpay') {
+        descEl.textContent = 'メルペイ（残高・定額払い枠）から差し引き、選択カテゴリの予算に計上してIC残高を増やします（au PAY引落対象外）。';
+        memoEl.value = isSuica ? 'Suicaチャージ（メルペイ）' : 'PASMOチャージ（メルペイ）';
+      } else {
+        descEl.textContent = 'au PAYゴールドカード（リアルタイムチャージ）として選択カテゴリの予算から計上し、IC残高を増やします。';
+        memoEl.value = isSuica ? 'Suicaチャージ（リアルタイム）' : 'PASMOチャージ（リアルタイム）';
+      }
+    }
     function openIcChargeModal(target) {
       icChargeTarget = target === 'suica_charge' ? 'suica_charge' : 'pasmo_charge';
       const isSuica = icChargeTarget === 'suica_charge';
@@ -1524,15 +1554,17 @@
       const saveBtn = document.getElementById('savePasmoChargeBtn');
       saveBtn.style.background = isSuica ? '#16a34a' : '#db2777';
       saveBtn.style.borderColor = isSuica ? '#16a34a' : '#db2777';
+      document.getElementById('icChargeSourceSelect').value = 'card';
       document.getElementById('pasmoCatSelect').value = 'walk';
       document.getElementById('pasmoChargeAmountInput').value = '';
       document.getElementById('pasmoChargeDateInput').value = toDateStr(new Date());
-      document.getElementById('pasmoChargeMemoInput').value = isSuica ? 'Suicaチャージ（リアルタイム）' : 'PASMOチャージ（リアルタイム）';
+      updateIcChargeSourceUI();
       pasmoChargeModal.classList.add('open');
     }
     function closePasmoChargeModal() { pasmoChargeModal.classList.remove('open'); }
     document.getElementById('openPasmoChargeBtn').addEventListener('click', () => openIcChargeModal('pasmo_charge'));
     document.getElementById('openSuicaChargeBtn').addEventListener('click', () => openIcChargeModal('suica_charge'));
+    document.getElementById('icChargeSourceSelect').addEventListener('change', updateIcChargeSourceUI);
     document.getElementById('closePasmoChargeBtn').addEventListener('click', closePasmoChargeModal);
     document.getElementById('cancelPasmoChargeBtn').addEventListener('click', closePasmoChargeModal);
     document.querySelectorAll('.pasmo-quick-btn').forEach(btn => {
@@ -1546,7 +1578,9 @@
       const amount = Number(document.getElementById('pasmoChargeAmountInput').value);
       const date = document.getElementById('pasmoChargeDateInput').value;
       const category = document.getElementById('pasmoCatSelect').value;
+      const source = document.getElementById('icChargeSourceSelect').value;
       const isSuica = icChargeTarget === 'suica_charge';
+      const method = source === 'merpay' ? (isSuica ? 'suica_charge_merpay' : 'pasmo_charge_merpay') : icChargeTarget;
       const memo = document.getElementById('pasmoChargeMemoInput').value.trim() || (isSuica ? 'Suicaチャージ' : 'PASMOチャージ');
       if (!amount || amount <= 0 || !date) {
         showToast('金額と日付を正しく入力してください');
@@ -1558,10 +1592,10 @@
       try {
         await apiPost({
           action: 'add',
-          payload: { category, method: icChargeTarget, amount, date, memo }
+          payload: { category, method, amount, date, memo }
         });
         closePasmoChargeModal();
-        showToast((isSuica ? 'Suica' : 'PASMO') + 'チャージを記録し、残高に反映しました');
+        showToast((isSuica ? 'Suica' : 'PASMO') + (source === 'merpay' ? 'チャージ（メルペイ残高から減算）' : 'チャージ') + 'を記録し、残高に反映しました');
         await fetchAndRender();
       } catch (err) {
         showToast('チャージ保存エラー: ' + (err.message || err));
