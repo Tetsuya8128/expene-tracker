@@ -1213,6 +1213,44 @@
       });
     }
 
+    
+    const WALLET_ACCENT_COLORS = {
+      'auじぶん銀行': '#2563eb',
+      '手元現金': '#d97706',
+      'au PAY残高': '#ea580c',
+      'Su-Pay（トライアル）': '#059669',
+      'PASMO': '#db2777',
+      'Suica': '#16a34a',
+      'PayPay': '#dc2626',
+      'LION FX（ヒロセ通商）': '#4f46e5'
+    };
+    function renderWalletsGrid_() {
+      const grid = document.getElementById('walletGrid');
+      const titleEl = document.getElementById('walletGridTitle');
+      const totalEl = document.getElementById('walletGridTotal');
+      if (!grid || !titleEl || !totalEl) return;
+      const list = Array.isArray(currentData.wallets) && currentData.wallets.length > 0 ? currentData.wallets : [
+        { name: 'auじぶん銀行', balance: 31969 },
+        { name: '手元現金', balance: 10316 },
+        { name: 'au PAY残高', balance: 0 },
+        { name: 'Su-Pay（トライアル）', balance: 4509 },
+        { name: 'PASMO', balance: 0 },
+        { name: 'Suica', balance: 159 },
+        { name: 'PayPay', balance: 1000 },
+        { name: 'LION FX（ヒロセ通商）', balance: 129356 }
+      ];
+      const total = typeof currentData.walletsTotal === 'number' ? currentData.walletsTotal : list.reduce((s, w) => s + (Number(w.balance) || 0), 0);
+      const anchorDate = currentData.walletAnchorDate || '2026/12/31';
+      titleEl.textContent = `👛 全8ウォレット見込残高（基準日: ${anchorDate}）`;
+      totalEl.textContent = `合計: ${formatYen(total)}`;
+      grid.innerHTML = list.map(w => {
+        const col = WALLET_ACCENT_COLORS[w.name] || '#64748b';
+        const val = Number(w.balance) || 0;
+        const valColor = val < 0 ? '#e11d48' : '#0f172a';
+        return `<div class="wallet-chip" style="border-left-color:${col};"><span class="wallet-chip-name">${w.name}</span><span class="wallet-chip-val" style="color:${valColor};">${formatYen(val)}</span></div>`;
+      }).join('');
+    }
+
     function render() {
       const { cycle, budgets, expenses, billInfo } = currentData;
       renderFrequentPlaces();
