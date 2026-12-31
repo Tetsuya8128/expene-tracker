@@ -135,6 +135,24 @@
     .tag-suica-chg { background: #dcfce7; color: #166534; }
     .tag-suica-chg-merpay { background: #ecfccb; color: #3f6212; }
     .tag-merpay { background: #fff1f2; color: #be123c; }
+    .tag-supay { background: #ecfdf5; color: #047857; }
+    .tag-supay-chg-card { background: #d1fae5; color: #065f46; }
+    .tag-supay-chg-cash { background: #ccfbf1; color: #115e59; }
+    .tag-supay-chg-merpay { background: #ffe4e6; color: #881337; }
+    .tag-pasmo-chg-aupay { background: #e0f2fe; color: #0369a1; }
+    .tag-suica-chg-aupay { background: #cffafe; color: #0e7490; }
+    .tag-paypay { background: #fef2f2; color: #dc2626; }
+    .tag-paypay-chg-bank { background: #fee2e2; color: #991b1b; }
+    .tag-paypay-chg-cash { background: #ffedd5; color: #9a3412; }
+    .tag-aupay-chg-bank { background: #fef3c7; color: #92400e; }
+    .tag-atm { background: #f1f5f9; color: #334155; }
+    .tag-fx { background: #eef2ff; color: #4338ca; }
+    .wallet-grid-card { margin-top: 12px; padding: 12px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; }
+    .wallet-grid-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 700; color: #334155; }
+    .wallet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
+    .wallet-chip { background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #64748b; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .wallet-chip-name { font-size: 11px; font-weight: 700; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wallet-chip-val { font-size: 15px; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; }
     .main-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
     @media (min-width: 900px) { .main-grid { grid-template-columns: 3fr 2fr; } }
     .sec-title { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 14px; }
@@ -439,6 +457,14 @@
         <span style="font-size:11px; font-weight:700; opacity:0.85;">au PAY引落対象外</span>
       </div>
 
+      <div class="wallet-grid-card" id="walletGridCard">
+        <div class="wallet-grid-head">
+          <span id="walletGridTitle">👛 全8ウォレット見込残高（基準日: 2026/12/31）</span>
+          <span id="walletGridTotal" class="tabular" style="color:#0f172a; font-size:14px;">合計: ¥177,309</span>
+        </div>
+        <div class="wallet-grid" id="walletGrid"></div>
+      </div>
+
       <div class="au-charge-card" id="auChargeCard">
         <div class="au-charge-head">
           <span id="auChargeTitle">⚡ au PAY オートチャージ枠（今月・3%還元）</span>
@@ -493,6 +519,8 @@
             <button type="button" data-method="pasmo" class="sel-btn method-select-btn">🚇 PASMO</button>
             <button type="button" data-method="suica" class="sel-btn method-select-btn">🐧 Suica</button>
             <button type="button" data-method="merpay" class="sel-btn method-select-btn">🔴 メルペイ</button>
+              <button type="button" data-method="supay" class="sel-btn method-select-btn">🛒 Su-Pay</button>
+              <button type="button" data-method="paypay" class="sel-btn method-select-btn">🟥 PayPay</button>
           </div>
           <p id="pasmoMethodNote" style="display:none; font-size:11px; color:#be185d; background:#fdf2f8; border:1px solid #fbcfe8; padding:6px 10px; border-radius:8px; margin:0 0 12px;">
             ※ IC残高（PASMO / Suica）から引かれます（カテゴリ予算はチャージ時に計上されるため二重計上されません）
@@ -585,6 +613,20 @@
             <option value="suica">🐧 Suicaのみ</option>
             <option value="suica_charge">🐧 Suicaチャージ（カード）のみ</option>
             <option value="suica_charge_merpay">🐧 Suicaチャージ（メルペイ）のみ</option>
+                  <option value="suica_charge_aupay">🐧 Suicaチャージ（au PAY残高）</option>
+                  <option value="pasmo_charge_aupay">🚇 PASMOチャージ（au PAY残高）</option>
+                  <option value="supay">🛒 Su-Pay（トライアル）</option>
+                  <option value="supay_charge_card">🛒 Su-Payチャージ（カード）</option>
+                  <option value="supay_charge_cash">🛒 Su-Payチャージ（現金）</option>
+                  <option value="supay_charge_merpay">🛒 Su-Payチャージ（メルペイ）</option>
+                  <option value="paypay">🟥 PayPay</option>
+                  <option value="paypay_charge_bank">🟥 PayPayチャージ（銀行）</option>
+                  <option value="aupay_charge_bank">📱 au PAYチャージ（銀行）</option>
+                  <option value="atm_withdraw">🏧 ATM出金（銀行→現金）</option>
+                  <option value="atm_deposit">🏧 ATM入金（現金→銀行）</option>
+                  <option value="fx_deposit">📈 FX入金（銀行→LION FX）</option>
+                  <option value="fx_withdraw">📉 FX出金（LION FX→銀行）</option>
+                  <option value="fx_pnl">📊 FX損益（LION FX）</option>
           </select>
         </div>
       </div>
@@ -627,6 +669,20 @@
             <option value="suica">🐧 Suica</option>
             <option value="suica_charge">🐧 Suicaチャージ（カード）</option>
             <option value="suica_charge_merpay">🐧 Suicaチャージ（メルペイ）</option>
+                  <option value="suica_charge_aupay">🐧 Suicaチャージ（au PAY残高）</option>
+                  <option value="pasmo_charge_aupay">🚇 PASMOチャージ（au PAY残高）</option>
+                  <option value="supay">🛒 Su-Pay（トライアル）</option>
+                  <option value="supay_charge_card">🛒 Su-Payチャージ（カード）</option>
+                  <option value="supay_charge_cash">🛒 Su-Payチャージ（現金）</option>
+                  <option value="supay_charge_merpay">🛒 Su-Payチャージ（メルペイ）</option>
+                  <option value="paypay">🟥 PayPay</option>
+                  <option value="paypay_charge_bank">🟥 PayPayチャージ（銀行）</option>
+                  <option value="aupay_charge_bank">📱 au PAYチャージ（銀行）</option>
+                  <option value="atm_withdraw">🏧 ATM出金（銀行→現金）</option>
+                  <option value="atm_deposit">🏧 ATM入金（現金→銀行）</option>
+                  <option value="fx_deposit">📈 FX入金（銀行→LION FX）</option>
+                  <option value="fx_withdraw">📉 FX出金（LION FX→銀行）</option>
+                  <option value="fx_pnl">📊 FX損益（LION FX）</option>
           </select>
         </div>
         <span id="mapEmptyNote" style="font-size:12px; color:#64748b; display:none;">この期間に場所付きの記録がまだありません</span>
@@ -754,6 +810,20 @@
             <option value="suica">🐧 Suica</option>
             <option value="suica_charge">🐧 Suicaチャージ（カード）</option>
             <option value="suica_charge_merpay">🐧 Suicaチャージ（メルペイ）</option>
+                  <option value="suica_charge_aupay">🐧 Suicaチャージ（au PAY残高）</option>
+                  <option value="pasmo_charge_aupay">🚇 PASMOチャージ（au PAY残高）</option>
+                  <option value="supay">🛒 Su-Pay（トライアル）</option>
+                  <option value="supay_charge_card">🛒 Su-Payチャージ（カード）</option>
+                  <option value="supay_charge_cash">🛒 Su-Payチャージ（現金）</option>
+                  <option value="supay_charge_merpay">🛒 Su-Payチャージ（メルペイ）</option>
+                  <option value="paypay">🟥 PayPay</option>
+                  <option value="paypay_charge_bank">🟥 PayPayチャージ（銀行）</option>
+                  <option value="aupay_charge_bank">📱 au PAYチャージ（銀行）</option>
+                  <option value="atm_withdraw">🏧 ATM出金（銀行→現金）</option>
+                  <option value="atm_deposit">🏧 ATM入金（現金→銀行）</option>
+                  <option value="fx_deposit">📈 FX入金（銀行→LION FX）</option>
+                  <option value="fx_withdraw">📉 FX出金（LION FX→銀行）</option>
+                  <option value="fx_pnl">📊 FX損益（LION FX）</option>
           </select>
         </div>
         <div style="margin-bottom:12px">
@@ -805,6 +875,7 @@
           <select id="icChargeSourceSelect" class="input">
             <option value="card">💳 au PAYゴールドカード（au PAY引落に加算）</option>
             <option value="merpay">🔴 メルペイ（メルペイ残高・定額払い枠から減算）</option>
+            <option value="aupay">📱 au PAY残高（銀行チャージ経由・カード請求外）</option>
           </select>
         </div>
         <div style="margin-bottom:12px">
@@ -862,7 +933,22 @@
       suica: { short: '🐧 Suica', tagCls: 'tag-suica' },
       suica_charge: { short: '🐧 Suicaチャージ(カード)', tagCls: 'tag-suica-chg' },
       suica_charge_merpay: { short: '🐧 Suicaチャージ(メルペイ)', tagCls: 'tag-suica-chg-merpay' },
-      merpay: { short: '🔴 メルペイ', tagCls: 'tag-merpay' }
+      merpay: { short: '🔴 メルペイ', tagCls: 'tag-merpay' },
+      aupay_charge_bank: { short: '📱 au PAYチャージ(銀行)', tagCls: 'tag-aupay-chg-bank' },
+      pasmo_charge_aupay: { short: '🚇 PASMOチャージ(au PAY)', tagCls: 'tag-pasmo-chg-aupay' },
+      suica_charge_aupay: { short: '🐧 Suicaチャージ(au PAY)', tagCls: 'tag-suica-chg-aupay' },
+      supay: { short: '🛒 Su-Pay', tagCls: 'tag-supay' },
+      supay_charge_card: { short: '🛒 Su-Payチャージ(カード)', tagCls: 'tag-supay-chg-card' },
+      supay_charge_cash: { short: '🛒 Su-Payチャージ(現金)', tagCls: 'tag-supay-chg-cash' },
+      supay_charge_merpay: { short: '🛒 Su-Payチャージ(メルペイ)', tagCls: 'tag-supay-chg-merpay' },
+      paypay: { short: '🟥 PayPay', tagCls: 'tag-paypay' },
+      paypay_charge_bank: { short: '🟥 PayPayチャージ(銀行)', tagCls: 'tag-paypay-chg-bank' },
+      paypay_charge_cash: { short: '🟥 PayPayチャージ(現金)', tagCls: 'tag-paypay-chg-cash' },
+      atm_withdraw: { short: '🏧 ATM出金', tagCls: 'tag-atm' },
+      atm_deposit: { short: '🏧 ATM入金', tagCls: 'tag-atm' },
+      fx_deposit: { short: '📈 FX入金', tagCls: 'tag-fx' },
+      fx_withdraw: { short: '📉 FX出金', tagCls: 'tag-fx' },
+      fx_pnl: { short: '📊 FX損益', tagCls: 'tag-fx' }
     };
 
     let apiConfig = loadConfig();
@@ -1150,7 +1236,7 @@
           if (spentByCat[item.category] !== undefined) spentByCat[item.category] += amt;
           if (item.method === 'cash') cashTotal += amt;
           else if (item.method === 'balance') balanceTotal += amt;
-          else if (item.method === 'merpay' || item.method === 'pasmo_charge_merpay' || item.method === 'suica_charge_merpay') merpayTotal += amt;
+          else if (item.method === 'merpay' || item.method === 'pasmo_charge_merpay' || item.method === 'suica_charge_merpay' || item.method === 'supay_charge_merpay') merpayTotal += amt;
           else cardTotal += amt;
         }
       });
@@ -1173,6 +1259,7 @@
       merpayBalEl.textContent = formatYen(merpayBal);
       merpayBalEl.style.color = merpayBal < 0 ? '#e11d48' : '#be123c';
       document.getElementById('merpaySubEl').textContent = `基準枠: ${formatYen(merpayInit)} / 今サイクル利用: ${formatYen(merpayTotal)}`;
+      renderWalletsGrid_();
 
       const totalBudget = CATEGORIES.reduce((sum, c) => sum + (Number(budgets[c.id]) || 0), 0);
       const totalSpent = Object.values(spentByCat).reduce((sum, v) => sum + v, 0);
@@ -1542,6 +1629,9 @@
       if (source === 'merpay') {
         descEl.textContent = 'メルペイ（残高・定額払い枠）から差し引き、選択カテゴリの予算に計上してIC残高を増やします（au PAY引落対象外）。';
         memoEl.value = isSuica ? 'Suicaチャージ（メルペイ）' : 'PASMOチャージ（メルペイ）';
+      } else if (source === 'aupay') {
+        descEl.textContent = 'auじぶん銀行からチャージしたau PAY残高経由でIC残高を増やします（au PAYゴールドカード請求対象外）。';
+        memoEl.value = isSuica ? 'Suicaチャージ（au PAY残高）' : 'PASMOチャージ（au PAY残高）';
       } else {
         descEl.textContent = 'au PAYゴールドカード（リアルタイムチャージ）として選択カテゴリの予算から計上し、IC残高を増やします。';
         memoEl.value = isSuica ? 'Suicaチャージ（リアルタイム）' : 'PASMOチャージ（リアルタイム）';
@@ -1580,7 +1670,7 @@
       const category = document.getElementById('pasmoCatSelect').value;
       const source = document.getElementById('icChargeSourceSelect').value;
       const isSuica = icChargeTarget === 'suica_charge';
-      const method = source === 'merpay' ? (isSuica ? 'suica_charge_merpay' : 'pasmo_charge_merpay') : icChargeTarget;
+      const method = source === 'merpay' ? (isSuica ? 'suica_charge_merpay' : 'pasmo_charge_merpay') : (source === 'aupay' ? (isSuica ? 'suica_charge_aupay' : 'pasmo_charge_aupay') : icChargeTarget);
       const memo = document.getElementById('pasmoChargeMemoInput').value.trim() || (isSuica ? 'Suicaチャージ' : 'PASMOチャージ');
       if (!amount || amount <= 0 || !date) {
         showToast('金額と日付を正しく入力してください');
