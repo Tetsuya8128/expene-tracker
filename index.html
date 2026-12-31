@@ -416,10 +416,6 @@
           <span>💵 現金払い計</span>
           <span id="cashTotalEl" class="tabular">¥0</span>
         </div>
-        <div class="pill-box pill-merpay">
-          <span>🔴 メルペイ計</span>
-          <span id="merpayTotalEl" class="tabular">¥0</span>
-        </div>
       </div>
 
       <div class="ic-grid">
@@ -444,17 +440,6 @@
           </div>
           <button id="openSuicaChargeBtn" type="button" class="btn" style="background:#16a34a; color:#fff; border-color:#16a34a; padding:6px 10px; font-size:12px; white-space:nowrap;">＋チャージ</button>
         </div>
-      </div>
-
-      <div class="pill-box pill-merpay-box">
-        <div style="display:flex; flex-direction:column; gap:2px;">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span>🔴 メルペイ定額払い 残り枠</span>
-            <span id="merpayBalanceEl" class="tabular" style="font-size:15px; font-weight:800;">¥44,154</span>
-          </div>
-          <span id="merpaySubEl" class="tabular" style="font-size:11px; opacity:0.88;">基準枠: ¥44,154 / 今サイクル利用: ¥0</span>
-        </div>
-        <span style="font-size:11px; font-weight:700; opacity:0.85;">au PAY引落対象外</span>
       </div>
 
       <div class="wallet-grid-card" id="walletGridCard">
@@ -518,7 +503,7 @@
             <button type="button" data-method="cash" class="sel-btn method-select-btn">💵 現金</button>
             <button type="button" data-method="pasmo" class="sel-btn method-select-btn">🚇 PASMO</button>
             <button type="button" data-method="suica" class="sel-btn method-select-btn">🐧 Suica</button>
-            <button type="button" data-method="merpay" class="sel-btn method-select-btn">🔴 メルペイ</button>
+            
               <button type="button" data-method="supay" class="sel-btn method-select-btn">🛒 Su-Pay</button>
               <button type="button" data-method="paypay" class="sel-btn method-select-btn">🟥 PayPay</button>
           </div>
@@ -618,7 +603,6 @@
                   <option value="supay">🛒 Su-Pay（トライアル）</option>
                   <option value="supay_charge_card">🛒 Su-Payチャージ（カード）</option>
                   <option value="supay_charge_cash">🛒 Su-Payチャージ（現金）</option>
-                  <option value="supay_charge_merpay">🛒 Su-Payチャージ（メルペイ）</option>
                   <option value="paypay">🟥 PayPay</option>
                   <option value="paypay_charge_bank">🟥 PayPayチャージ（銀行）</option>
                   <option value="aupay_charge_bank">📱 au PAYチャージ（銀行）</option>
@@ -674,7 +658,6 @@
                   <option value="supay">🛒 Su-Pay（トライアル）</option>
                   <option value="supay_charge_card">🛒 Su-Payチャージ（カード）</option>
                   <option value="supay_charge_cash">🛒 Su-Payチャージ（現金）</option>
-                  <option value="supay_charge_merpay">🛒 Su-Payチャージ（メルペイ）</option>
                   <option value="paypay">🟥 PayPay</option>
                   <option value="paypay_charge_bank">🟥 PayPayチャージ（銀行）</option>
                   <option value="aupay_charge_bank">📱 au PAYチャージ（銀行）</option>
@@ -815,7 +798,6 @@
                   <option value="supay">🛒 Su-Pay（トライアル）</option>
                   <option value="supay_charge_card">🛒 Su-Payチャージ（カード）</option>
                   <option value="supay_charge_cash">🛒 Su-Payチャージ（現金）</option>
-                  <option value="supay_charge_merpay">🛒 Su-Payチャージ（メルペイ）</option>
                   <option value="paypay">🟥 PayPay</option>
                   <option value="paypay_charge_bank">🟥 PayPayチャージ（銀行）</option>
                   <option value="aupay_charge_bank">📱 au PAYチャージ（銀行）</option>
@@ -874,7 +856,6 @@
           <label for="icChargeSourceSelect" class="field-label">チャージ元（支払い方法）</label>
           <select id="icChargeSourceSelect" class="input">
             <option value="card">💳 au PAYゴールドカード（au PAY引落に加算）</option>
-            <option value="merpay">🔴 メルペイ（メルペイ残高・定額払い枠から減算）</option>
             <option value="aupay">📱 au PAY残高（銀行チャージ経由・カード請求外）</option>
           </select>
         </div>
@@ -1294,9 +1275,12 @@
       const merpayInit = typeof currentData.merpayInit === 'number' ? currentData.merpayInit : 44154;
       const merpayBal = typeof currentData.merpayBalance === 'number' ? currentData.merpayBalance : (merpayInit - merpayTotal);
       const merpayBalEl = document.getElementById('merpayBalanceEl');
-      merpayBalEl.textContent = formatYen(merpayBal);
-      merpayBalEl.style.color = merpayBal < 0 ? '#e11d48' : '#be123c';
-      document.getElementById('merpaySubEl').textContent = `基準枠: ${formatYen(merpayInit)} / 今サイクル利用: ${formatYen(merpayTotal)}`;
+      if (merpayBalEl) {
+        merpayBalEl.textContent = formatYen(merpayBal);
+        merpayBalEl.style.color = merpayBal < 0 ? '#e11d48' : '#be123c';
+      }
+      const merpaySubEl = document.getElementById('merpaySubEl');
+      if (merpaySubEl) merpaySubEl.textContent = `基準枠: ${formatYen(merpayInit)} / 今サイクル利用: ${formatYen(merpayTotal)}`;
       renderWalletsGrid_();
 
       const totalBudget = CATEGORIES.reduce((sum, c) => sum + (Number(budgets[c.id]) || 0), 0);
@@ -1309,7 +1293,7 @@
       document.getElementById('cardTotalEl').textContent = formatYen(cardTotal);
       document.getElementById('balanceTotalEl').textContent = formatYen(balanceTotal);
       document.getElementById('cashTotalEl').textContent = formatYen(cashTotal);
-      document.getElementById('merpayTotalEl').textContent = formatYen(merpayTotal);
+      const _mpt = document.getElementById('merpayTotalEl'); if (_mpt) _mpt.textContent = formatYen(merpayTotal);
 
       const auInfo = currentData.auPayAutoCharge || { month: toDateStr(new Date()).slice(0, 7), limit: 33400, syncedAmount: 0, balanceSpentMonth: 0 };
       const auLimit = Number(auInfo.limit) || 33400;
